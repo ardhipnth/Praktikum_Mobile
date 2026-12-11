@@ -62,11 +62,18 @@ export default function ProductDetail() {
 
   return (
     <ScrollView style={detailStyles.container}>
-      <Image
-        source={{ uri: product.image ?? `https://picsum.photos/seed/${product.id}/400` }}
-        style={detailStyles.image}
-        resizeMode="contain"
-      />
+      {product.image ? (
+        <Image
+          source={{ uri: product.image }}
+          style={detailStyles.image}
+          resizeMode="contain"
+        />
+      ) : (
+        <View style={[detailStyles.image, { justifyContent: "center", alignItems: "center" }]}>
+          <Ionicons name="image-outline" size={48} color="#94a3b8" />
+          <Text style={{ color: "#64748b", marginTop: 6 }}>Belum ada foto</Text>
+        </View>
+      )}
       <View style={detailStyles.body}>
         <Text style={detailStyles.name}>{product.name}</Text>
         <Text style={detailStyles.price}>{formatRupiah(product.price)}</Text>

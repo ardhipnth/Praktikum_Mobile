@@ -4,11 +4,15 @@ import { Product } from "../types/product";
 import { formatRupiah } from "../utils/format";
 
 export default function ProductCard({ item }: { item: Product }) {
-    const imageUri = item.image ?? `https://picsum.photos/seed/${item.id}/200`;
-
     return (
         <View style={styles.card}>
-            <Image source={{ uri: imageUri }} style={styles.cardImage} resizeMode="contain" />
+            {item.image ? (
+                <Image source={{ uri: item.image }} style={styles.cardImage} resizeMode="contain" />
+            ) : (
+                <View style={[styles.cardImage, { backgroundColor: "#e2e8f0", justifyContent: "center", alignItems: "center" }]}>
+                    <Text style={{ fontSize: 11, color: "#64748b", textAlign: "center" }}>Tanpa Foto</Text>
+                </View>
+            )}
             <View style={styles.cardInfo}>
                 <Text style={styles.productName}>{item.name}</Text>
                 <Text style={styles.productPrice}>{formatRupiah(item.price)}</Text>

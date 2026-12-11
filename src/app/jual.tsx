@@ -18,6 +18,7 @@ import { router } from "expo-router";
 import ImagePickerField from "../components/ImagePickerField";
 import LocationField, { Coords } from "../components/LocationField";
 import { useAuth } from "../context/AuthContext";
+import { uploadImage } from "../lib/uploadImage";
 import { addListing } from "../services/listingService";
 import { Category } from "../types/product";
 
@@ -52,14 +53,17 @@ export default function Jual() {
 
         setLoading(true);
         try {
+            // Upload foto ke Supabase Storage terlebih dahulu jika user memilih gambar
+            const uploadedImageUrl = imageUri ? await uploadImage(imageUri) : null;
+
             await addListing({
                 name: cleanName,
                 price: priceNumber,
                 category,
                 note: note.trim() || undefined,
                 seller_name: user?.user_metadata?.name ?? user?.email ?? "Mahasiswa",
-                // Sementara image_url diisi dari imageUri apa adanya (null jika belum ada foto)
-                image_url: imageUri,
+                // Simpan public URL hasil upload ke kolom image_url (null jika tanpa foto)
+                image_url: uploadedImageUrl,
                 // Tangani state null pada coords agar tidak crash saat insert ke Supabase
                 latitude: coords?.latitude ?? null,
                 longitude: coords?.longitude ?? null,
