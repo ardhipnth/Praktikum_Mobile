@@ -1,20 +1,42 @@
+/**
+ * ============================================================================
+ * TABLE OF CONTENTS - jual.tsx
+ * ============================================================================
+ * 1.1 Imports
+ * 1.2 Export Default Function
+ *     2.1 State
+ *     2.2 Function
+ *     2.3 Main Render
+ * 1.3 Stylesheet
+ * ============================================================================
+ */
+
+// --- 1.1 Imports ---
 import { useState } from "react";
 import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { router } from "expo-router";
+import ImagePickerField from "../components/ImagePickerField";
+import LocationField, { Coords } from "../components/LocationField";
 import { useAuth } from "../context/AuthContext";
 import { addListing } from "../services/listingService";
 import { Category } from "../types/product";
 
 const categories: Category[] = ["buku", "elektronik", "pakaian", "perabot"];
 
+// --- 1.2 Export Default Function ---
 export default function Jual() {
+    // --- 2.1 State ---
     const { user } = useAuth();
     const [name, setName] = useState<string>("");
     const [price, setPrice] = useState<string>("");
     const [note, setNote] = useState<string>("");
     const [category, setCategory] = useState<Category>("buku");
+    // State fondasi untuk foto dan lokasi (boleh null jika user belum memilih)
+    const [imageUri, setImageUri] = useState<string | null>(null);
+    const [coords, setCoords] = useState<Coords | null>(null);
     const [loading, setLoading] = useState<boolean>(false);
 
+    // --- 2.2 Function ---
     const handleSave = async () => {
         const cleanName = name.trim();
         const priceNumber = parseInt(price.trim(), 10);
@@ -36,6 +58,11 @@ export default function Jual() {
                 category,
                 note: note.trim() || undefined,
                 seller_name: user?.user_metadata?.name ?? user?.email ?? "Mahasiswa",
+                // Sementara image_url diisi dari imageUri apa adanya (null jika belum ada foto)
+                image_url: imageUri,
+                // Tangani state null pada coords agar tidak crash saat insert ke Supabase
+                latitude: coords?.latitude ?? null,
+                longitude: coords?.longitude ?? null,
             });
             Alert.alert("Berhasil", "Barang berhasil dijual.");
             router.back();
@@ -46,6 +73,7 @@ export default function Jual() {
         }
     };
 
+    // --- 2.3 Main Render ---
     return (
         <ScrollView style={s.container} contentContainerStyle={{ padding: 20 }}>
             <Text style={s.label}>Nama barang</Text>
@@ -82,6 +110,12 @@ export default function Jual() {
                 multiline
             />
 
+            <Text style={s.label}>Foto barang (opsional)</Text>
+            <ImagePickerField value={imageUri} onChange={setImageUri} />
+
+            <Text style={s.label}>Lokasi barang (opsional)</Text>
+            <LocationField value={coords} onChange={setCoords} />
+
             <Pressable style={[s.button, loading && { opacity: 0.6 }]} onPress={handleSave} disabled={loading}>
                 {loading ? <ActivityIndicator color="white" /> : <Text style={s.buttonText}>Jual Barang</Text>}
             </Pressable>
@@ -89,6 +123,7 @@ export default function Jual() {
     );
 }
 
+// --- 1.3 Stylesheet ---
 const s = StyleSheet.create({
     container: { flex: 1, backgroundColor: "#f1f5f9" },
     label: { fontSize: 14, fontWeight: "bold", color: "#0f172a", marginBottom: 6 },

@@ -9,6 +9,9 @@ export interface ListingRow {
     note: string | null;
     seller_name: string;
     image: string | null;
+    image_url?: string | null;
+    latitude?: number | null;
+    longitude?: number | null;
     created_at: string;
 }
 
@@ -18,4 +21,7 @@ export interface NewListing {
     category: Category;
     note?: string;
     seller_name: string;
+    image_url?: string | null;
+    latitude?: number | null;
+    longitude?: number | null;
 }
