@@ -10,6 +10,9 @@ const rowToProduct = (row: ListingRow): Product => ({
     category: row.category as Category,
     note: row.note ?? undefined,
     image: row.image ?? undefined,
+    image_url: row.image_url ?? undefined,
+    latitude: row.latitude ?? null,
+    longitude: row.longitude ?? null,
 });
 
 export const getListings = async (): Promise<Product[]> => {

@@ -8,4 +8,7 @@ export interface Product {
     category: Category;
     note?: string;
     image?: string;
+    image_url?: string | null;
+    latitude?: number | null;
+    longitude?: number | null;
 }
