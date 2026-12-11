@@ -11,7 +11,7 @@ export default function Login() {
     const [loading, setLoading] = useState<boolean>(false);
 
     const handleAuth = async () => {
-        const cleanEmail = email.trim();   // buang spasi tak terlihat dari keyboard
+        const cleanEmail = email.trim();
         const cleanName = name.trim();
 
         if (!cleanEmail || !password || (isRegistering && !cleanName)) {
@@ -34,18 +34,18 @@ export default function Login() {
                 if (error) throw error;
 
                 if (!data.session) {
-                    // Konfirmasi email aktif: belum bisa masuk sebelum verifikasi
+
                     Alert.alert("Cek email", "Kami mengirim tautan verifikasi ke emailmu.");
                     setIsRegistering(false);
                 }
-                // Kalau session ada, pengguna otomatis masuk dan diarahkan oleh route guard
+
             } else {
                 const { error } = await supabase.auth.signInWithPassword({
                     email: cleanEmail,
                     password,
                 });
                 if (error) throw error;
-                // Pengalihan ke beranda ditangani route guard
+
             }
         } catch (err) {
             Alert.alert("Gagal", err instanceof Error ? err.message : "Terjadi kesalahan");
