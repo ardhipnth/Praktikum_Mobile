@@ -3,11 +3,17 @@ import { router, Stack, useSegments } from "expo-router";
 import { useEffect } from "react";
 import { ActivityIndicator, Pressable, View } from "react-native";
 import { AuthProvider, useAuth } from "../context/AuthContext";
+import "../lib/notificationHandler";
 import { supabase } from "../lib/supabase";
+import { useNotificationRouting } from "../lib/useNotificationRouting";
 
 function RootNavigator() {
   const { user, loading } = useAuth();
   const segments = useSegments();
+
+  // Perutean notifikasi hanya aktif setelah sesi dimuat dan user sudah login.
+  // Harus dipanggil sebelum "return" kondisional di bawah (aturan hooks).
+  useNotificationRouting(!loading && !!user);
 
   useEffect(() => {
     if (loading) {
@@ -49,6 +55,9 @@ function RootNavigator() {
           title: "Kampus Market",
           headerRight: () => (
             <View style={{ flexDirection: "row", alignItems: "center", gap: 16 }}>
+              <Pressable onPress={() => router.push("/local")} hitSlop={8}>
+                <Ionicons name="notifications-outline" size={24} color="white" />
+              </Pressable>
               <Pressable onPress={() => router.push("/tentang")} hitSlop={8}>
                 <Ionicons name="information-circle" size={26} color="white" />
               </Pressable>
@@ -65,6 +74,8 @@ function RootNavigator() {
       <Stack.Screen name="jual" options={{ title: "Jual Barang" }} />
       <Stack.Screen name="produk/[id]" options={{ title: "Detail Barang" }} />
       <Stack.Screen name="tentang" options={{ title: "Tentang Aplikasi" }} />
+      <Stack.Screen name="local" options={{ title: "Notifikasi" }} />
+      <Stack.Screen name="push" options={{ title: "Push Notification" }} />
     </Stack>
   );
 }
