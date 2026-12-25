@@ -12,12 +12,13 @@
  */
 
 // --- 1.1 Imports ---
+import { router } from "expo-router";
 import { useState } from "react";
 import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
-import { router } from "expo-router";
 import ImagePickerField from "../components/ImagePickerField";
 import LocationField, { Coords } from "../components/LocationField";
 import { useAuth } from "../context/AuthContext";
+import { notifyItemPosted } from "../lib/marketNotifications"; // BARU
 import { uploadImage } from "../lib/uploadImage";
 import { addListing } from "../services/listingService";
 import { Category } from "../types/product";
@@ -68,6 +69,10 @@ export default function Jual() {
                 latitude: coords?.latitude ?? null,
                 longitude: coords?.longitude ?? null,
             });
+
+            // BARU: notifikasi lokal setelah barang tersimpan (tidak akan menggagalkan penjualan jika gagal)
+            await notifyItemPosted(cleanName);
+
             Alert.alert("Berhasil", "Barang berhasil dijual.");
             router.back();
         } catch (err) {
