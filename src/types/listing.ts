@@ -1,4 +1,4 @@
-import { Category } from "./product";
+import { Category, ListingStatus } from "./product";
 
 export interface ListingRow {
     id: string;
@@ -12,6 +12,8 @@ export interface ListingRow {
     image_url?: string | null;
     latitude?: number | null;
     longitude?: number | null;
+    status: ListingStatus;
+    contact: string | null;
     created_at: string;
 }
 
@@ -24,4 +26,5 @@ export interface NewListing {
     image_url?: string | null;
     latitude?: number | null;
     longitude?: number | null;
+    contact?: string;
 }

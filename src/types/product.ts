@@ -1,5 +1,7 @@
 export type Category = "buku" | "elektronik" | "pakaian" | "perabot";
 
+export type ListingStatus = "tersedia" | "terjual" | "disembunyikan";
+
 export interface Product {
     readonly id: string;
     name: string;
@@ -11,4 +13,7 @@ export interface Product {
     image_url?: string | null;
     latitude?: number | null;
     longitude?: number | null;
+    ownerId?: string;
+    status?: ListingStatus;
+    contact?: string;
 }

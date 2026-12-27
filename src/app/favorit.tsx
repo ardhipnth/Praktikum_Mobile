@@ -1,0 +1,14 @@
+import { StyleSheet, Text, View } from "react-native";
+
+export default function Favorit() {
+    return (
+        <View style={s.container}>
+            <Text style={s.text}>Favorit</Text>
+        </View>
+    );
+}
+
+const s = StyleSheet.create({
+    container: { flex: 1, justifyContent: "center", alignItems: "center", backgroundColor: "#f1f5f9" },
+    text: { fontSize: 16, color: "#0f172a" },
+});
