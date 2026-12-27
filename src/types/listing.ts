@@ -21,10 +21,10 @@ export interface NewListing {
     name: string;
     price: number;
     category: Category;
-    note?: string;
+    note?: string | null;
     seller_name: string;
     image_url?: string | null;
     latitude?: number | null;
     longitude?: number | null;
-    contact?: string;
+    contact?: string | null;
 }
