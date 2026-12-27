@@ -1,6 +1,7 @@
 import { Session, User } from "@supabase/supabase-js";
 import { createContext, ReactNode, useContext, useEffect, useState } from "react";
 import { supabase } from "../lib/supabase";
+import { getMyProfile } from "../services/profileService";
 import { Profile } from "../types/profile";
 
 type AuthContextValue = {
@@ -21,21 +22,48 @@ const AuthContext = createContext<AuthContextValue>({
 
 export function AuthProvider({ children }: { children: ReactNode }) {
     const [session, setSession] = useState<Session | null>(null);
+    const [profile, setProfile] = useState<Profile | null>(null);
     const [loading, setLoading] = useState<boolean>(true);
-    const [profile] = useState<Profile | null>(null);
+
+    const loadProfileSafe = async (): Promise<Profile | null> => {
+        try {
+            return await getMyProfile();
+        } catch {
+            return null;
+        }
+    };
 
     useEffect(() => {
-        supabase.auth.getSession().then(({ data }) => {
+        let active = true;
+
+        supabase.auth.getSession().then(async ({ data }) => {
+            if (!active) return;
             setSession(data.session);
-            setLoading(false);
+            if (data.session?.user) {
+                const prof = await loadProfileSafe();
+                if (active) setProfile(prof);
+            } else {
+                setProfile(null);
+            }
+            if (active) setLoading(false);
         });
 
-        const { data: listener } = supabase.auth.onAuthStateChange((event, newSession) => {
+        const { data: listener } = supabase.auth.onAuthStateChange(async (event, newSession) => {
             console.log("Auth Event Fired:", event);
+            if (!active) return;
             setSession(newSession);
+            if (newSession?.user) {
+                const prof = await loadProfileSafe();
+                if (active) setProfile(prof);
+            } else {
+                setProfile(null);
+            }
         });
 
-        return () => listener.subscription.unsubscribe();
+        return () => {
+            active = false;
+            listener.subscription.unsubscribe();
+        };
     }, []);
 
     return (
