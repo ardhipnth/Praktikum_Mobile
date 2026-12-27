@@ -1,52 +1,65 @@
-/**
- * ============================================================================
- * TABLE OF CONTENTS - [id].tsx
- * ============================================================================
- * 1.1 Imports
- * 1.2 Export Default Function
- *     2.1 State
- *     2.2 Function
- *     2.3 Main Render
- * 1.3 Stylesheet
- * ============================================================================
- */
-
-// --- 1.1 Imports ---
 import { Ionicons } from "@expo/vector-icons";
-import { router, useLocalSearchParams } from "expo-router";
-import { useEffect, useState } from "react";
-import { ActivityIndicator, Alert, Image, Linking, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
+import { useCallback, useEffect, useState } from "react";
+import {
+    ActivityIndicator,
+    Alert,
+    Image,
+    Linking,
+    Pressable,
+    ScrollView,
+    StyleSheet,
+    Text,
+    View,
+} from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { detailStyles } from "../../constants/detailStyles";
+import { styles } from "../../constants/styles";
+import { COLORS, RADIUS, SPACING } from "../../constants/theme";
+import { useAuth } from "../../context/AuthContext";
 import { isFavorite, toggleFavorite } from "../../services/favoriteService";
 import { getProductDetail } from "../../services/productService";
 import { Product } from "../../types/product";
 import { formatRupiah } from "../../utils/format";
+import { buildWhatsappUrl, isSampleProduct } from "../../utils/products";
 
-// --- 1.2 Export Default Function ---
 export default function ProductDetail() {
-    // --- 2.1 State ---
     const { id } = useLocalSearchParams<{ id: string }>();
+    const { user } = useAuth();
+    const insets = useSafeAreaInsets();
+
     const [product, setProduct] = useState<Product | null>(null);
     const [loading, setLoading] = useState<boolean>(true);
     const [error, setError] = useState<string | null>(null);
     const [favorite, setFavorite] = useState<boolean>(false);
 
-    // --- 2.2 Function ---
-    // Ambil detail barang (pakai .then / .catch / .finally)
-    useEffect(() => {
+    const loadDetail = useCallback(() => {
+        if (!id) {
+            setError("ID barang tidak valid.");
+            setLoading(false);
+            return;
+        }
+        setError(null);
         getProductDetail(id)
             .then((result) => setProduct(result))
             .catch((err) => setError(err instanceof Error ? err.message : String(err)))
             .finally(() => setLoading(false));
     }, [id]);
 
-    // Baca status favorit yang tersimpan
+    useFocusEffect(
+        useCallback(() => {
+            loadDetail();
+        }, [loadDetail])
+    );
+
     useEffect(() => {
-        isFavorite(id).then((result) => setFavorite(result));
-    }, [id]);
+        if (!id) return;
+        isFavorite(id, user?.id).then((result) => setFavorite(result));
+    }, [id, user?.id]);
 
     const handleToggleFavorite = async () => {
-        const nowFavorite = await toggleFavorite(id);
+        if (!id) return;
+        const nowFavorite = await toggleFavorite(id, user?.id);
         setFavorite(nowFavorite);
     };
 
@@ -58,8 +71,24 @@ export default function ProductDetail() {
         }
     };
 
+    const handleContactSeller = async () => {
+        const waUrl = buildWhatsappUrl(product?.contact);
+        if (!waUrl) {
+            return;
+        }
+        try {
+            const supported = await Linking.canOpenURL(waUrl);
+            if (!supported) {
+                Alert.alert("Gagal", "Tidak dapat membuka WhatsApp di perangkat ini.");
+                return;
+            }
+            await Linking.openURL(waUrl);
+        } catch {
+            Alert.alert("Gagal", "Terjadi kesalahan saat membuka WhatsApp.");
+        }
+    };
+
     const handleOpenMaps = async () => {
-        // Tangani state null agar tidak crash jika koordinat kosong
         if (product?.latitude == null || product?.longitude == null) {
             return;
         }
@@ -76,11 +105,10 @@ export default function ProductDetail() {
         }
     };
 
-    // --- 2.3 Main Render ---
     if (loading) {
         return (
             <View style={detailStyles.center}>
-                <ActivityIndicator size="large" color="#2563eb" />
+                <ActivityIndicator size="large" color={COLORS.primary} />
             </View>
         );
     }
@@ -88,45 +116,96 @@ export default function ProductDetail() {
     if (error || !product) {
         return (
             <View style={detailStyles.center}>
-                <Text style={detailStyles.name}>{error ?? "Barang tidak ditemukan"}</Text>
+                <Ionicons name="alert-circle-outline" size={44} color={COLORS.danger} />
+                <Text style={[detailStyles.name, s.errorText]}>
+                    {error ?? "Barang tidak ditemukan"}
+                </Text>
                 <Pressable style={detailStyles.backButton} onPress={goBack}>
+                    <Ionicons name="arrow-back-outline" size={18} color={COLORS.white} />
                     <Text style={detailStyles.buttonText}>Kembali</Text>
                 </Pressable>
             </View>
         );
     }
 
-    // Prioritaskan image_url dari Supabase, lalu fallback ke image lama, atau null jika kosong
     const imageUri = product.image_url || product.image || null;
     const hasLocation = product.latitude != null && product.longitude != null;
+    const isSample = isSampleProduct(product.id);
+    const whatsappUrl = buildWhatsappUrl(product.contact);
+    const isOwner = product.id.startsWith("db-") && !!user?.id && product.ownerId === user.id;
+    const rowId = product.id.replace("db-", "");
 
     return (
-        <ScrollView style={detailStyles.container}>
-            {/* Tampilkan Image jika URI ada, atau placeholder jika kosong (state null) */}
-            {imageUri ? (
-                <Image source={{ uri: imageUri }} style={detailStyles.image} resizeMode="contain" />
-            ) : (
-                <View style={[detailStyles.image, s.placeholderBox]}>
-                    <Ionicons name="image-outline" size={48} color="#94a3b8" />
-                    <Text style={s.placeholderText}>Tidak ada foto barang</Text>
-                </View>
-            )}
+        <ScrollView
+            style={detailStyles.container}
+            contentContainerStyle={{ paddingBottom: Math.max(insets.bottom, SPACING.lg) + SPACING.lg }}
+        >
+            <View style={s.imageWrapper}>
+                {imageUri ? (
+                    <Image source={{ uri: imageUri }} style={detailStyles.image} resizeMode="contain" />
+                ) : (
+                    <View style={[detailStyles.image, s.placeholderBox]}>
+                        <Ionicons name="image-outline" size={48} color={COLORS.textSubtle} />
+                        <Text style={s.placeholderText}>Tidak ada foto barang</Text>
+                    </View>
+                )}
+
+                {isSample && (
+                    <View style={s.sampleBadge}>
+                        <Text style={s.sampleBadgeText}>Contoh</Text>
+                    </View>
+                )}
+            </View>
 
             <View style={detailStyles.body}>
-                <Text style={detailStyles.name}>{product.name}</Text>
-                <Text style={detailStyles.price}>{formatRupiah(product.price)}</Text>
-                <Text style={detailStyles.seller}>Penjual: {product.seller}</Text>
-                {product.note && <Text style={detailStyles.note}>Catatan: {product.note}</Text>}
+                <View style={detailStyles.infoCard}>
+                    <View style={s.badgeRow}>
+                        <View style={s.categoryBadge}>
+                            <Text style={s.categoryBadgeText}>{product.category}</Text>
+                        </View>
+                        {product.status === "terjual" && (
+                            <View style={[s.statusBadge, { backgroundColor: COLORS.dangerSoft }]}>
+                                <Text style={[s.statusBadgeText, { color: COLORS.danger }]}>
+                                    Terjual
+                                </Text>
+                            </View>
+                        )}
+                        {product.status === "disembunyikan" && (
+                            <View style={[s.statusBadge, { backgroundColor: COLORS.warningSoft }]}>
+                                <Text style={[s.statusBadgeText, { color: COLORS.warning }]}>
+                                    Disembunyikan
+                                </Text>
+                            </View>
+                        )}
+                    </View>
 
-                {/* Tampilkan koordinat & tombol Buka di Maps hanya jika latitude dan longitude ada */}
+                    <Text style={detailStyles.name}>{product.name}</Text>
+                    <Text style={detailStyles.price}>{formatRupiah(product.price)}</Text>
+
+                    <View style={s.sellerRow}>
+                        <Ionicons name="person-circle-outline" size={18} color={COLORS.textMuted} />
+                        <Text style={detailStyles.seller}>Penjual: {product.seller}</Text>
+                    </View>
+
+                    {product.note ? (
+                        <View style={s.noteBox}>
+                            <Text style={s.noteLabel}>Catatan</Text>
+                            <Text style={detailStyles.note}>{product.note}</Text>
+                        </View>
+                    ) : null}
+                </View>
+
                 {hasLocation && (
                     <View style={s.locationBox}>
-                        <Text style={s.locationTitle}>Lokasi Barang</Text>
+                        <View style={s.locationHeader}>
+                            <Ionicons name="location-outline" size={18} color={COLORS.info} />
+                            <Text style={s.locationTitle}>Lokasi Barang</Text>
+                        </View>
                         <Text style={s.locationCoords}>
                             Koordinat: {product.latitude}, {product.longitude}
                         </Text>
                         <Pressable style={s.mapsButton} onPress={handleOpenMaps}>
-                            <Ionicons name="map-outline" size={18} color="white" />
+                            <Ionicons name="map-outline" size={18} color={COLORS.white} />
                             <Text style={s.mapsButtonText}>Buka di Maps</Text>
                         </Pressable>
                     </View>
@@ -135,22 +214,41 @@ export default function ProductDetail() {
                 <Pressable style={detailStyles.favButton} onPress={handleToggleFavorite}>
                     <Ionicons
                         name={favorite ? "heart" : "heart-outline"}
-                        size={28}
-                        color={favorite ? "red" : "gray"}
+                        size={22}
+                        color={favorite ? COLORS.danger : COLORS.textMuted}
                     />
                     <Text style={detailStyles.favText}>
                         {favorite ? "Disimpan di favorit" : "Simpan ke favorit"}
                     </Text>
                 </Pressable>
 
+                {isOwner && (
+                    <Pressable
+                        style={styles.outlineButton}
+                        onPress={() => router.push(`/kelola/${rowId}`)}
+                    >
+                        <Ionicons name="create-outline" size={18} color={COLORS.primary} />
+                        <Text style={styles.outlineButtonText}>Kelola Barang</Text>
+                    </Pressable>
+                )}
+
                 <Pressable
-                    style={detailStyles.contactButton}
-                    onPress={() => Alert.alert("Hubungi Penjual", `Chat ${product.seller} tentang ${product.name}?`)}
+                    style={[detailStyles.contactButton, !whatsappUrl && styles.disabledButton]}
+                    onPress={handleContactSeller}
+                    disabled={!whatsappUrl}
                 >
+                    <Ionicons name="logo-whatsapp" size={18} color={COLORS.white} />
                     <Text style={detailStyles.buttonText}>Hubungi Penjual</Text>
                 </Pressable>
 
+                {!whatsappUrl && (
+                    <Text style={s.noContactNote}>
+                        Penjual belum mencantumkan nomor WhatsApp.
+                    </Text>
+                )}
+
                 <Pressable style={detailStyles.backButton} onPress={goBack}>
+                    <Ionicons name="arrow-back-outline" size={18} color={COLORS.white} />
                     <Text style={detailStyles.buttonText}>Kembali</Text>
                 </Pressable>
             </View>
@@ -158,48 +256,121 @@ export default function ProductDetail() {
     );
 }
 
-// --- 1.3 Stylesheet ---
 const s = StyleSheet.create({
+    imageWrapper: {
+        position: "relative",
+        width: "100%",
+    },
     placeholderBox: {
         justifyContent: "center",
         alignItems: "center",
     },
     placeholderText: {
         fontSize: 14,
-        color: "#64748b",
-        marginTop: 8,
+        color: COLORS.textMuted,
+        marginTop: SPACING.sm,
+    },
+    sampleBadge: {
+        position: "absolute",
+        top: SPACING.md,
+        left: SPACING.md,
+        backgroundColor: "rgba(15, 23, 42, 0.8)",
+        paddingHorizontal: 10,
+        paddingVertical: 4,
+        borderRadius: RADIUS.sm,
+    },
+    sampleBadgeText: {
+        color: COLORS.white,
+        fontSize: 12,
+        fontWeight: "700",
+    },
+    errorText: {
+        textAlign: "center",
+    },
+    badgeRow: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: SPACING.sm,
+    },
+    categoryBadge: {
+        backgroundColor: COLORS.primarySoft,
+        paddingHorizontal: 10,
+        paddingVertical: 3,
+        borderRadius: RADIUS.xs,
+    },
+    categoryBadgeText: {
+        color: COLORS.primaryDark,
+        fontSize: 12,
+        fontWeight: "600",
+        textTransform: "capitalize",
+    },
+    statusBadge: {
+        paddingHorizontal: 10,
+        paddingVertical: 3,
+        borderRadius: RADIUS.xs,
+    },
+    statusBadgeText: {
+        fontSize: 12,
+        fontWeight: "600",
+    },
+    sellerRow: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 6,
+        marginTop: 2,
+    },
+    noteBox: {
+        marginTop: SPACING.sm,
+        paddingTop: SPACING.sm,
+        borderTopWidth: 1,
+        borderTopColor: COLORS.borderLight,
+    },
+    noteLabel: {
+        fontSize: 12,
+        fontWeight: "600",
+        color: COLORS.textMuted,
     },
     locationBox: {
-        backgroundColor: "#ffffff",
+        backgroundColor: COLORS.surface,
         borderWidth: 1,
-        borderColor: "#cbd5e1",
-        borderRadius: 10,
-        padding: 12,
-        marginTop: 14,
+        borderColor: COLORS.borderLight,
+        borderRadius: RADIUS.lg,
+        padding: SPACING.lg,
+        gap: 6,
+    },
+    locationHeader: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 6,
     },
     locationTitle: {
         fontSize: 14,
         fontWeight: "bold",
-        color: "#0f172a",
+        color: COLORS.textPrimary,
     },
     locationCoords: {
         fontSize: 13,
-        color: "#475569",
-        marginTop: 4,
+        color: COLORS.textSecondary,
     },
     mapsButton: {
         flexDirection: "row",
         alignItems: "center",
         justifyContent: "center",
-        backgroundColor: "#0284c7",
-        paddingVertical: 10,
-        borderRadius: 8,
-        marginTop: 10,
+        backgroundColor: COLORS.info,
+        paddingVertical: 11,
+        borderRadius: RADIUS.sm,
+        marginTop: SPACING.xs,
         gap: 6,
     },
     mapsButtonText: {
-        color: "white",
+        color: COLORS.white,
         fontWeight: "bold",
         fontSize: 14,
+    },
+    noContactNote: {
+        fontSize: 12,
+        color: COLORS.textMuted,
+        textAlign: "center",
+        marginTop: -4,
     },
 });

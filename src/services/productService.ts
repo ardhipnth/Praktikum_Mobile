@@ -7,6 +7,11 @@ import { getListingById, getListings } from "./listingService";
 const BASE_URL = "https://dummyjson.com";
 const KURS = 18200;
 
+interface ProductSourceStatus {
+    name: string;
+    ok: boolean;
+}
+
 const mapCategory = (apiCategory: string): Category | null => {
     if (["smartphones", "laptops", "tablets", "mobile-accessories"].includes(apiCategory)) {
         return "elektronik";
@@ -65,31 +70,62 @@ export const fetchApiProducts = (): Promise<Product[]> => {
 
 export const getAllProducts = async (): Promise<Product[]> => {
     await delay(500);
-    const apiProducts = await fetchApiProducts();
-    const listings = await getListings();
+
+    const [listingsResult, apiResult] = await Promise.allSettled([
+        getListings(),
+        fetchApiProducts(),
+    ]);
+
+    const sources: ProductSourceStatus[] = [
+        { name: "supabase", ok: listingsResult.status === "fulfilled" },
+        { name: "dummyjson", ok: apiResult.status === "fulfilled" },
+    ];
+
+    if (listingsResult.status === "rejected") {
+        console.warn("Gagal mengambil barang dari Supabase:", listingsResult.reason);
+    }
+    if (apiResult.status === "rejected") {
+        console.warn("Gagal mengambil barang contoh dari DummyJSON:", apiResult.reason);
+    }
+
+    const listings = listingsResult.status === "fulfilled" ? listingsResult.value : [];
+    const apiProducts = apiResult.status === "fulfilled" ? apiResult.value : [];
+
+    // Jika kedua sumber gagal, tetap kembalikan barang lokal agar aplikasi tidak kosong total.
+    if (sources.every((s) => !s.ok)) {
+        console.warn("Semua sumber eksternal gagal; menampilkan barang contoh lokal.");
+    }
+
     return listings.concat(localProducts, apiProducts);
 };
 
-export const getProductDetail = async (id: string): Promise<Product> => {
+export const getProductDetail = (id: string): Promise<Product> => {
     const local = localProducts.find((p) => p.id === id);
     if (local) {
-        return local;
+        return Promise.resolve(local);
     }
 
     if (id.startsWith("api-")) {
         const apiId = id.replace("api-", "");
-        const response = await fetch(`${BASE_URL}/products/${apiId}`);
-        if (!response.ok) {
-            throw new Error("Barang tidak ditemukan di server");
-        }
-        const item: ApiProduct = await response.json();
-        const product = toProduct(item);
-        if (product !== null) {
-            return product;
-        }
+        return fetch(`${BASE_URL}/products/${apiId}`)
+            .then((response) => {
+                if (!response.ok) {
+                    return Promise.reject(new Error("Barang tidak ditemukan di server"));
+                }
+                return response.json() as Promise<ApiProduct>;
+            })
+            .then((item) => {
+                const product = toProduct(item);
+                if (product !== null) {
+                    return product;
+                }
+                return Promise.reject(new Error("Kategori barang tidak didukung"));
+            });
     }
+
     if (id.startsWith("db-")) {
-        return await getListingById(id.replace("db-", ""));
+        return getListingById(id.replace("db-", ""));
     }
-    throw new Error("Barang tidak ditemukan");
+
+    return Promise.reject(new Error("Barang tidak ditemukan"));
 };

@@ -1,20 +1,8 @@
-/**
- * ============================================================================
- * TABLE OF CONTENTS - ImagePickerField.tsx
- * ============================================================================
- * 1.1 Imports
- * 1.2 Export Default Function
- *     2.1 State
- *     2.2 Function
- *     2.3 Main Render
- * 1.3 Stylesheet
- * ============================================================================
- */
-
-// --- 1.1 Imports ---
+import { Ionicons } from "@expo/vector-icons";
+import * as ImagePicker from "expo-image-picker";
 import { useState } from "react";
 import { Alert, Image, Pressable, StyleSheet, Text, View } from "react-native";
-import * as ImagePicker from "expo-image-picker";
+import { COLORS, RADIUS, SPACING } from "../constants/theme";
 
 type ImagePickerFieldProps = {
     value: string | null;
@@ -30,25 +18,23 @@ const PICKER_OPTIONS: ImagePicker.ImagePickerOptions = {
     allowsMultipleSelection: false,
 };
 
-// --- 1.2 Export Default Function ---
 export default function ImagePickerField({ value, onChange }: ImagePickerFieldProps) {
-    // --- 2.1 State ---
     const [picking, setPicking] = useState<boolean>(false);
 
-    // --- 2.2 Function ---
     const handlePickImage = async (source: "gallery" | "camera") => {
         setPicking(true);
         try {
-            // Minta izin sesuai sumber foto dan cek statusnya sebelum membuka picker
             const permission =
                 source === "gallery"
                     ? await ImagePicker.requestMediaLibraryPermissionsAsync()
                     : await ImagePicker.requestCameraPermissionsAsync();
 
-            // Tangani jika permission ditolak agar aplikasi tidak crash
             if (permission.status !== "granted") {
                 const target = source === "gallery" ? "galeri" : "kamera";
-                Alert.alert("Izin Ditolak", `Izinkan akses ${target} di pengaturan perangkat untuk menambahkan foto.`);
+                Alert.alert(
+                    "Izin Ditolak",
+                    `Izinkan akses ${target} di pengaturan perangkat untuk menambahkan foto.`
+                );
                 return;
             }
 
@@ -57,12 +43,10 @@ export default function ImagePickerField({ value, onChange }: ImagePickerFieldPr
                     ? await ImagePicker.launchImageLibraryAsync(PICKER_OPTIONS)
                     : await ImagePicker.launchCameraAsync(PICKER_OPTIONS);
 
-            // Tangani jika user membatalkan pemilihan/pengambilan foto
             if (result.canceled) {
                 return;
             }
 
-            // Tangani state null atau array assets kosong secara aman
             const selectedUri = result.assets?.[0]?.uri ?? null;
             if (!selectedUri) {
                 Alert.alert("Gagal", "Foto tidak ditemukan. Silakan coba lagi.");
@@ -71,7 +55,10 @@ export default function ImagePickerField({ value, onChange }: ImagePickerFieldPr
 
             onChange(selectedUri);
         } catch (err) {
-            Alert.alert("Gagal", err instanceof Error ? err.message : "Terjadi kesalahan saat memilih foto.");
+            Alert.alert(
+                "Gagal",
+                err instanceof Error ? err.message : "Terjadi kesalahan saat memilih foto."
+            );
         } finally {
             setPicking(false);
         }
@@ -81,19 +68,21 @@ export default function ImagePickerField({ value, onChange }: ImagePickerFieldPr
         onChange(null);
     };
 
-    // --- 2.3 Main Render ---
     return (
         <View style={s.box}>
-            {/* Tangani state null: tampilkan preview jika ada URI, atau teks placeholder jika belum */}
             {value ? (
                 <View style={s.previewWrapper}>
                     <Image source={{ uri: value }} style={s.preview} resizeMode="cover" />
                     <Pressable style={s.clearButton} onPress={handleClearImage} disabled={picking}>
+                        <Ionicons name="trash-outline" size={14} color={COLORS.danger} />
                         <Text style={s.clearButtonText}>Hapus Foto</Text>
                     </Pressable>
                 </View>
             ) : (
-                <Text style={s.placeholderText}>Belum ada foto barang dipilih</Text>
+                <View style={s.placeholderBox}>
+                    <Ionicons name="image-outline" size={30} color={COLORS.textSubtle} />
+                    <Text style={s.placeholderText}>Belum ada foto barang dipilih</Text>
+                </View>
             )}
 
             <View style={s.buttonRow}>
@@ -102,7 +91,8 @@ export default function ImagePickerField({ value, onChange }: ImagePickerFieldPr
                     onPress={() => handlePickImage("gallery")}
                     disabled={picking}
                 >
-                    <Text style={s.actionButtonText}>Pilih dari Galeri</Text>
+                    <Ionicons name="images-outline" size={16} color={COLORS.white} />
+                    <Text style={s.actionButtonText}>Galeri</Text>
                 </Pressable>
 
                 <Pressable
@@ -110,71 +100,84 @@ export default function ImagePickerField({ value, onChange }: ImagePickerFieldPr
                     onPress={() => handlePickImage("camera")}
                     disabled={picking}
                 >
-                    <Text style={s.actionButtonText}>Ambil Foto</Text>
+                    <Ionicons name="camera-outline" size={16} color={COLORS.white} />
+                    <Text style={s.actionButtonText}>Kamera</Text>
                 </Pressable>
             </View>
         </View>
     );
 }
 
-// --- 1.3 Stylesheet ---
 const s = StyleSheet.create({
     box: {
         borderWidth: 1,
-        borderColor: "#cbd5e1",
-        backgroundColor: "#ffffff",
-        padding: 12,
-        borderRadius: 10,
-        marginBottom: 14,
+        borderColor: COLORS.border,
+        backgroundColor: COLORS.surface,
+        padding: SPACING.md,
+        borderRadius: RADIUS.md,
+        marginBottom: SPACING.md,
     },
     previewWrapper: {
         alignItems: "center",
-        marginBottom: 10,
+        marginBottom: SPACING.md,
     },
     preview: {
         width: "100%",
         height: 180,
-        borderRadius: 8,
-        backgroundColor: "#e2e8f0",
+        borderRadius: RADIUS.sm,
+        backgroundColor: COLORS.chipBg,
     },
     clearButton: {
-        marginTop: 8,
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 4,
+        marginTop: SPACING.sm,
         paddingVertical: 6,
-        paddingHorizontal: 12,
-        borderRadius: 8,
-        backgroundColor: "#fee2e2",
+        paddingHorizontal: SPACING.md,
+        borderRadius: RADIUS.sm,
+        backgroundColor: COLORS.dangerSoft,
     },
     clearButtonText: {
         fontSize: 12,
         fontWeight: "bold",
-        color: "#dc2626",
+        color: COLORS.danger,
+    },
+    placeholderBox: {
+        alignItems: "center",
+        justifyContent: "center",
+        paddingVertical: SPACING.lg,
+        marginBottom: SPACING.sm,
+        borderRadius: RADIUS.sm,
+        backgroundColor: COLORS.surfaceMuted,
+        gap: 4,
     },
     placeholderText: {
         fontSize: 13,
-        color: "#64748b",
+        color: COLORS.textMuted,
         textAlign: "center",
-        paddingVertical: 14,
-        marginBottom: 10,
     },
     buttonRow: {
         flexDirection: "row",
-        gap: 8,
+        gap: SPACING.sm,
     },
     actionButton: {
         flex: 1,
-        backgroundColor: "#2563eb",
-        paddingVertical: 10,
-        borderRadius: 8,
+        flexDirection: "row",
         alignItems: "center",
+        justifyContent: "center",
+        gap: 6,
+        backgroundColor: COLORS.primary,
+        paddingVertical: 11,
+        borderRadius: RADIUS.sm,
     },
     cameraButton: {
-        backgroundColor: "#0f766e",
+        backgroundColor: COLORS.secondary,
     },
     disabledButton: {
         opacity: 0.6,
     },
     actionButtonText: {
-        color: "#ffffff",
+        color: COLORS.white,
         fontWeight: "bold",
         fontSize: 13,
     },
