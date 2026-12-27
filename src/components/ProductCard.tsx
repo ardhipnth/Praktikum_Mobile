@@ -1,83 +1,106 @@
-/**
- * ============================================================================
- * TABLE OF CONTENTS - ProductCard.tsx
- * ============================================================================
- * 1.1 Imports
- * 1.2 Export Default Function
- *     2.1 State
- *     2.2 Function
- *     2.3 Main Render
- * 1.3 Stylesheet
- * ============================================================================
- */
-
-// --- 1.1 Imports ---
 import { Ionicons } from "@expo/vector-icons";
-import { Alert, Image, Pressable, StyleSheet, Text, View } from "react-native";
+import { Image, StyleSheet, Text, View } from "react-native";
 import { styles } from "../constants/styles";
+import { COLORS, RADIUS, SPACING } from "../constants/theme";
 import { Product } from "../types/product";
 import { formatRupiah } from "../utils/format";
+import { isSampleProduct } from "../utils/products";
 
-// --- 1.2 Export Default Function ---
 export default function ProductCard({ item }: { item: Product }) {
-    // --- 2.1 State ---
-    // Prioritaskan image_url dari Supabase, lalu fallback ke image lama, atau null jika kosong
     const imageUri = item.image_url || item.image || null;
+    const isSample = isSampleProduct(item.id);
 
-    // --- 2.2 Function ---
-    const handleContactSeller = () => {
-        Alert.alert("Hubungi Penjual", `Chat ${item.seller} tentang ${item.name}?`);
-    };
-
-    // --- 2.3 Main Render ---
     return (
         <View style={styles.card}>
-            {/* Tampilkan Image jika URI tersedia, atau placeholder jika kosong (state null) */}
-            {imageUri ? (
-                <Image source={{ uri: imageUri }} style={styles.cardImage} resizeMode="cover" />
-            ) : (
-                <View style={[styles.cardImage, s.placeholderBox]}>
-                    <Ionicons name="image-outline" size={26} color="#94a3b8" />
-                    <Text style={s.placeholderText}>Tanpa Foto</Text>
-                </View>
-            )}
+            <View style={s.imageWrapper}>
+                {imageUri ? (
+                    <Image source={{ uri: imageUri }} style={styles.cardImage} resizeMode="cover" />
+                ) : (
+                    <View style={[styles.cardImage, s.placeholderBox]}>
+                        <Ionicons name="image-outline" size={32} color={COLORS.textSubtle} />
+                        <Text style={s.placeholderText}>Tanpa Foto</Text>
+                    </View>
+                )}
+
+                {isSample && (
+                    <View style={s.sampleBadge}>
+                        <Text style={s.sampleBadgeText}>Contoh</Text>
+                    </View>
+                )}
+            </View>
+
             <View style={styles.cardInfo}>
-                <Text style={styles.productName}>{item.name}</Text>
-                <Text style={styles.productPrice}>{formatRupiah(item.price)}</Text>
-                <Text style={styles.seller}>Penjual: {item.seller}</Text>
+                <Text style={styles.productPrice} numberOfLines={1}>
+                    {formatRupiah(item.price)}
+                </Text>
+                <Text style={styles.productName} numberOfLines={2}>
+                    {item.name}
+                </Text>
+                <View style={s.sellerRow}>
+                    <Ionicons name="person-circle-outline" size={14} color={COLORS.textMuted} />
+                    <Text style={[styles.seller, s.sellerText]} numberOfLines={1}>
+                        {item.seller}
+                    </Text>
+                </View>
 
                 <Text
                     style={{
                         alignSelf: "flex-start",
-                        fontSize: 11,
-                        paddingHorizontal: 8,
+                        fontSize: 10,
+                        fontWeight: "600",
+                        paddingHorizontal: 7,
                         paddingVertical: 2,
-                        borderRadius: 8,
+                        borderRadius: RADIUS.xs,
                         marginTop: 4,
-                        backgroundColor: item.category === "buku" ? "#dbeafe" : "#fef3c7",
+                        textTransform: "capitalize",
+                        color: item.category === "buku" ? COLORS.primaryDark : COLORS.textSecondary,
+                        backgroundColor: item.category === "buku" ? COLORS.primarySoft : COLORS.warningSoft,
                     }}
                 >
                     {item.category}
                 </Text>
-
-                <Pressable style={styles.buyButton} onPress={handleContactSeller}>
-                    <Text style={styles.buyText}>Hubungi Penjual</Text>
-                </Pressable>
             </View>
         </View>
     );
 }
 
-// --- 1.3 Stylesheet ---
 const s = StyleSheet.create({
+    imageWrapper: {
+        position: "relative",
+        width: "100%",
+    },
     placeholderBox: {
-        backgroundColor: "#e2e8f0",
+        backgroundColor: COLORS.chipBg,
         justifyContent: "center",
         alignItems: "center",
     },
     placeholderText: {
+        fontSize: 11,
+        color: COLORS.textMuted,
+        marginTop: SPACING.xs,
+    },
+    sampleBadge: {
+        position: "absolute",
+        top: SPACING.sm,
+        left: SPACING.sm,
+        backgroundColor: "rgba(15, 23, 42, 0.78)",
+        paddingHorizontal: 7,
+        paddingVertical: 3,
+        borderRadius: RADIUS.xs,
+    },
+    sampleBadgeText: {
+        color: COLORS.white,
         fontSize: 10,
-        color: "#64748b",
-        marginTop: 4,
+        fontWeight: "700",
+        letterSpacing: 0.2,
+    },
+    sellerRow: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 4,
+        marginTop: 2,
+    },
+    sellerText: {
+        flex: 1,
     },
 });
