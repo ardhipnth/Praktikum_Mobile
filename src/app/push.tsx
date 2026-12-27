@@ -77,8 +77,21 @@ export default function PushScreen() {
 
     // --- 2.3 Main Render ---
     return (
-        <ScrollView contentContainerStyle={s.container}>
+        <ScrollView style={s.screen} contentContainerStyle={s.container}>
             <Text style={s.title}>Push Notification</Text>
+            <Text style={s.subtitle}>
+                Fitur push notification remote bersifat tambahan (opsional). Fitur ini membutuhkan build APK
+                (bukan Expo Go) pada perangkat fisik dan kredensial FCM V1 di EAS.
+            </Text>
+
+            <View style={s.card}>
+                <Text style={s.cardTitle}>Langkah Setup FCM V1 & APK</Text>
+                <Text style={s.step}>1. Buat Service Account Key (JSON) di Firebase Console &gt; Project Settings &gt; Service Accounts.</Text>
+                <Text style={s.step}>2. Jangan pernah commit file JSON service account key ke Git.</Text>
+                <Text style={s.step}>3. Unggah kredensial FCM V1 ke EAS melalui perintah: npx eas credentials (Android &gt; Push Notifications FCM V1).</Text>
+                <Text style={s.step}>4. Build APK menggunakan: npx eas build -p android --profile preview, lalu pasang di perangkat fisik.</Text>
+                <Text style={s.step}>5. Tekan "Daftarkan Perangkat" di bawah untuk mengambil ExponentPushToken.</Text>
+            </View>
 
             <Pressable style={s.button} onPress={handleRegister} disabled={loading}>
                 {loading ? <ActivityIndicator color="#fff" /> : <Text style={s.buttonText}>Daftarkan Perangkat</Text>}
@@ -86,7 +99,8 @@ export default function PushScreen() {
 
             {/* Tampil hanya setelah token berhasil diambil (bukan null) */}
             {expoPushToken ? (
-                <View style={s.box}>
+                <View style={s.card}>
+                    <Text style={s.label}>ExponentPushToken:</Text>
                     <Text selectable style={s.token}>{expoPushToken}</Text>
                     <Pressable style={s.button} onPress={handleCopy}>
                         <Text style={s.buttonText}>Salin Token</Text>
@@ -101,7 +115,7 @@ export default function PushScreen() {
 
             {/* Data siap tempel untuk pengujian manual di expo.dev/notifications */}
             {sample && (
-                <View style={s.box}>
+                <View style={s.card}>
                     <Text style={s.label}>Data (JSON) untuk expo.dev/notifications:</Text>
                     <Text selectable style={s.token}>{`{"screen":"/produk/${sample.id}"}`}</Text>
                 </View>
@@ -112,13 +126,24 @@ export default function PushScreen() {
 
 // --- 1.3 Stylesheet ---
 const s = StyleSheet.create({
-    container: { padding: 20, gap: 12 },
-    title: { fontSize: 22, fontWeight: "bold" },
-    box: { gap: 10, padding: 12, borderWidth: 1, borderColor: "#cbd5e1", borderRadius: 10 },
-    label: { fontSize: 13, fontWeight: "bold" },
+    screen: { flex: 1, backgroundColor: "#f1f5f9" },
+    container: { padding: 16, gap: 12 },
+    title: { fontSize: 22, fontWeight: "bold", color: "#0f172a" },
+    subtitle: { fontSize: 14, color: "#64748b", lineHeight: 20 },
+    card: {
+        gap: 8,
+        padding: 16,
+        backgroundColor: "white",
+        borderRadius: 16,
+        elevation: 3,
+        shadowColor: "#000",
+    },
+    cardTitle: { fontSize: 15, fontWeight: "bold", color: "#0f172a", marginBottom: 4 },
+    step: { fontSize: 13, color: "#334155", lineHeight: 19 },
+    label: { fontSize: 13, fontWeight: "bold", color: "#0f172a" },
     token: { fontSize: 12, color: "#334155" },
-    hint: { color: "#64748b" },
-    button: { backgroundColor: "#2563eb", padding: 14, borderRadius: 8, alignItems: "center" },
-    green: { backgroundColor: "#0f766e" },
-    buttonText: { color: "#fff", fontWeight: "bold" },
+    hint: { color: "#64748b", fontSize: 13 },
+    button: { backgroundColor: "#2563eb", padding: 12, borderRadius: 10, alignItems: "center" },
+    green: { backgroundColor: "#16a34a" },
+    buttonText: { color: "white", fontWeight: "bold", fontSize: 14 },
 });

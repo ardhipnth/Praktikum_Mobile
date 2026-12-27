@@ -9,31 +9,49 @@
  */
 
 // --- 1.1 Imports ---
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Notifications from "expo-notifications";
 import { useRootNavigationState } from "expo-router";
 import { useEffect, useRef } from "react";
 import { routeToMissionScreen } from "./notificationRouter";
 
+const LAST_HANDLED_KEY = "campus_market_last_handled_notification";
+
 // --- 1.2 Export Hook ---
 // enabled: true hanya jika user sudah login dan pemuatan sesi selesai
 export function useNotificationRouting(enabled: boolean) {
     const navState = useRootNavigationState();
-    // Mencegah satu notifikasi diproses dua kali
-    const handledId = useRef<string | null>(null);
+    // Mencegah satu notifikasi diproses dua kali dalam satu sesi
+    const handledKey = useRef<string | null>(null);
 
     useEffect(() => {
         if (!enabled || !navState?.key) return;
 
-        const handle = (response: Notifications.NotificationResponse) => {
-            const id = response.notification.request.identifier;
-            if (handledId.current === id) return;
-            handledId.current = id;
-            routeToMissionScreen(response);
+        let active = true;
+
+        const handle = async (response: Notifications.NotificationResponse) => {
+            const key = `${response.notification.request.identifier}:${response.notification.date}`;
+            if (handledKey.current === key) return;
+            handledKey.current = key;
+
+            try {
+                const lastHandled = await AsyncStorage.getItem(LAST_HANDLED_KEY);
+                if (!active || lastHandled === key) return;
+                await AsyncStorage.setItem(LAST_HANDLED_KEY, key);
+            } catch {
+                // Jika AsyncStorage gagal dibaca, tetap lanjutkan navigasi pada sesi ini
+            }
+
+            if (active) {
+                routeToMissionScreen(response);
+            }
         };
 
         // 2.1 Cold-start: aplikasi mati total lalu dibuka lewat ketukan notifikasi
         Notifications.getLastNotificationResponseAsync().then((response) => {
-            if (response) handle(response);
+            if (active && response) {
+                void handle(response);
+            }
         });
 
         // 2.2 Latar depan: notifikasi tiba saat aplikasi terbuka (hanya dicatat)
@@ -42,10 +60,13 @@ export function useNotificationRouting(enabled: boolean) {
         });
 
         // 2.3 Latar belakang / baki sistem: user mengetuk notifikasi
-        const responseSub = Notifications.addNotificationResponseReceivedListener(handle);
+        const responseSub = Notifications.addNotificationResponseReceivedListener((response) => {
+            void handle(response);
+        });
 
         // 2.4 Cleanup agar tidak ada listener ganda / kebocoran memori
         return () => {
+            active = false;
             receivedSub.remove();
             responseSub.remove();
         };
