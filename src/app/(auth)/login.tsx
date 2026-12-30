@@ -124,6 +124,7 @@ export default function Login() {
                         <Text style={s.label}>Nama panggilan</Text>
                         <TextInput
                             placeholder="Contoh: Budi"
+                            placeholderTextColor={COLORS.textMuted}
                             style={s.input}
                             value={name}
                             onChangeText={(text) => {
@@ -139,6 +140,7 @@ export default function Login() {
                     <Text style={s.label}>Email</Text>
                     <TextInput
                         placeholder="nama@kampus.ac.id"
+                        placeholderTextColor={COLORS.textMuted}
                         style={s.input}
                         value={email}
                         onChangeText={(text) => {
@@ -156,6 +158,7 @@ export default function Login() {
                     <View style={s.passwordRow}>
                         <TextInput
                             placeholder="Minimal 6 karakter"
+                            placeholderTextColor={COLORS.textMuted}
                             style={s.passwordInput}
                             value={password}
                             onChangeText={(text) => {
@@ -227,6 +230,7 @@ const s = StyleSheet.create({
         borderWidth: 1,
         borderColor: COLORS.primary,
         backgroundColor: COLORS.surface,
+        color: COLORS.textPrimary,
         padding: 12,
         borderRadius: RADIUS.md,
         fontFamily: FONTS.regular,
@@ -239,7 +243,7 @@ const s = StyleSheet.create({
         backgroundColor: COLORS.surface,
         borderRadius: RADIUS.md,
     },
-    passwordInput: { flex: 1, padding: 12, fontFamily: FONTS.regular },
+    passwordInput: { flex: 1, padding: 12, color: COLORS.textPrimary },
     eyeButton: { paddingHorizontal: 12 },
     button: { backgroundColor: COLORS.primary, padding: 14, borderRadius: RADIUS.md, alignItems: "center", marginTop: 6 },
     buttonText: { color: COLORS.white, fontFamily: FONTS.bold, fontSize: 15 },

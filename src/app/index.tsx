@@ -37,6 +37,7 @@ export default function Index() {
 
     const firstFocus = useRef<boolean>(true);
     const hasLoadedRef = useRef<boolean>(false);
+    const allItemsOffsetRef = useRef<number>(0);
 
     useEffect(() => {
         let active = true;
@@ -202,7 +203,15 @@ export default function Index() {
                 <View style={s.sectionBlock}>
                     <View style={s.sectionHeader}>
                         <Text style={s.sectionTitle}>Baru diunggah</Text>
-                        <Pressable onPress={handleResetFilters} hitSlop={8}>
+                        <Pressable
+                            onPress={() =>
+                                listRef.current?.scrollToOffset({
+                                    offset: allItemsOffsetRef.current,
+                                    animated: true,
+                                })
+                            }
+                            hitSlop={8}
+                        >
                             <Text style={s.seeAll}>Lihat semua</Text>
                         </Pressable>
                     </View>
@@ -231,7 +240,12 @@ export default function Index() {
             </Pressable>
 
             {/* Judul Grid Semua barang */}
-            <View style={s.sectionHeader}>
+            <View
+                style={s.sectionHeader}
+                onLayout={(e) => {
+                    allItemsOffsetRef.current = e.nativeEvent.layout.y;
+                }}
+            >
                 <Text style={s.sectionTitle}>
                     {hasActiveFilter
                         ? `Hasil (${filteredProducts.length})`
