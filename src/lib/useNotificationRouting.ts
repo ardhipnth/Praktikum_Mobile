@@ -13,6 +13,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Notifications from "expo-notifications";
 import { useRootNavigationState } from "expo-router";
 import { useEffect, useRef } from "react";
+import { Platform } from "react-native";
 import { routeToMissionScreen } from "./notificationRouter";
 
 const LAST_HANDLED_KEY = "campus_market_last_handled_notification";
@@ -25,7 +26,7 @@ export function useNotificationRouting(enabled: boolean) {
     const handledKey = useRef<string | null>(null);
 
     useEffect(() => {
-        if (!enabled || !navState?.key) return;
+        if (Platform.OS === "web" || !enabled || !navState?.key) return;
 
         let active = true;
 

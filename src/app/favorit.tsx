@@ -3,9 +3,10 @@ import { router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import { FlatList, Image, Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import BottomNav, { BOTTOM_NAV_HEIGHT } from "../components/BottomNav";
 import Loading from "../components/Loading";
 import { styles } from "../constants/styles";
-import { COLORS, RADIUS, SHADOWS, SPACING } from "../constants/theme";
+import { COLORS, FONTS, RADIUS, SHADOWS, SPACING } from "../constants/theme";
 import { useAuth } from "../context/AuthContext";
 import { getFavorites, toggleFavorite } from "../services/favoriteService";
 import { getProductDetail } from "../services/productService";
@@ -60,21 +61,33 @@ export default function Favorit() {
 
     if (loading) {
         return (
-            <View style={s.center}>
-                <Loading message="Memuat daftar favorit..." />
+            <View style={s.root}>
+                <View style={[s.header, { paddingTop: Math.max(insets.top, SPACING.md) + SPACING.xs }]}>
+                    <Text style={s.headerTitle}>Favorit</Text>
+                </View>
+                <View style={s.center}>
+                    <Loading message="Memuat daftar favorit..." />
+                </View>
+                <BottomNav />
             </View>
         );
     }
 
     return (
-        <View style={styles.container}>
+        <View style={s.root}>
+            <View style={[s.header, { paddingTop: Math.max(insets.top, SPACING.md) + SPACING.xs }]}>
+                <Text style={s.headerTitle}>Favorit</Text>
+            </View>
             <FlatList
                 data={items}
                 keyExtractor={(item) => item.id}
                 contentContainerStyle={[
                     s.listContent,
                     items.length === 0 && s.emptyListContent,
-                    { paddingBottom: Math.max(insets.bottom, SPACING.lg) + SPACING.lg },
+                    {
+                        paddingBottom:
+                            BOTTOM_NAV_HEIGHT + Math.max(insets.bottom, SPACING.sm) + SPACING.lg,
+                    },
                 ]}
                 ListHeaderComponent={
                     unavailableCount > 0 ? (
@@ -159,11 +172,28 @@ export default function Favorit() {
                     );
                 }}
             />
+            <BottomNav />
         </View>
     );
 }
 
 const s = StyleSheet.create({
+    root: {
+        flex: 1,
+        backgroundColor: COLORS.background,
+    },
+    header: {
+        backgroundColor: COLORS.primary,
+        paddingHorizontal: SPACING.lg,
+        paddingBottom: SPACING.lg,
+        borderBottomLeftRadius: 22,
+        borderBottomRightRadius: 22,
+    },
+    headerTitle: {
+        fontSize: 20,
+        fontFamily: FONTS.bold,
+        color: COLORS.white,
+    },
     center: {
         flex: 1,
         justifyContent: "center",

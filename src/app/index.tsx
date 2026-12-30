@@ -1,39 +1,31 @@
 import { Ionicons } from "@expo/vector-icons";
 import { router, useFocusEffect } from "expo-router";
-import { ComponentProps, useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
     FlatList,
     Pressable,
     RefreshControl,
-    ScrollView,
     StyleSheet,
     Text,
     TextInput,
     View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import BottomNav, { BOTTOM_NAV_HEIGHT } from "../components/BottomNav";
 import ErrorMessage from "../components/ErrorMessage";
 import Loading from "../components/Loading";
 import ProductCard from "../components/ProductCard";
+import { CATEGORIES, Category } from "../constants/categories";
 import { styles } from "../constants/styles";
-import { COLORS, RADIUS, SHADOWS, SPACING } from "../constants/theme";
+import { COLORS, FONTS, RADIUS, SHADOWS, SPACING } from "../constants/theme";
 import { useAuth } from "../context/AuthContext";
 import { getAllProducts } from "../services/productService";
-import { Category, Product } from "../types/product";
-
-type IconName = ComponentProps<typeof Ionicons>["name"];
-
-const CATEGORY_OPTIONS: { key: Category | null; label: string; icon: IconName }[] = [
-    { key: null, label: "Semua", icon: "grid-outline" },
-    { key: "buku", label: "Buku", icon: "book-outline" },
-    { key: "elektronik", label: "Elektronik", icon: "laptop-outline" },
-    { key: "pakaian", label: "Pakaian", icon: "shirt-outline" },
-    { key: "perabot", label: "Perabot", icon: "bed-outline" },
-];
+import { Product } from "../types/product";
 
 export default function Index() {
     const { user, profile } = useAuth();
     const insets = useSafeAreaInsets();
+    const listRef = useRef<FlatList<Product>>(null);
 
     const [search, setSearch] = useState<string>("");
     const [selectedCategory, setSelectedCategory] = useState<Category | null>(null);
@@ -45,6 +37,7 @@ export default function Index() {
 
     const firstFocus = useRef<boolean>(true);
     const hasLoadedRef = useRef<boolean>(false);
+    const allItemsOffsetRef = useRef<number>(0);
 
     useEffect(() => {
         let active = true;
@@ -98,154 +91,249 @@ export default function Index() {
         user?.email?.split("@")[0] ||
         "Mahasiswa";
 
-    const filteredProducts = items.filter((p) => {
-        // Sembunyikan barang terjual dan disembunyikan dari beranda
-        if (p.status === "terjual" || p.status === "disembunyikan") {
-            return false;
-        }
+    const availableProducts = items.filter(
+        (p) => p.status !== "terjual" && p.status !== "disembunyikan"
+    );
+
+    const filteredProducts = availableProducts.filter((p) => {
         const matchName = p.name.toLowerCase().includes(search.trim().toLowerCase());
         const matchCategory = selectedCategory === null || p.category === selectedCategory;
         return matchName && matchCategory;
     });
 
+    const recentProducts = availableProducts.slice(0, 6);
     const hasActiveFilter = search.trim().length > 0 || selectedCategory !== null;
 
-    const renderHeader = () => (
-        <View style={s.headerContent}>
-            {/* 1. Sapaan dengan nama pengguna */}
-            <View style={s.greetingRow}>
-                <Text style={s.greetingText}>Halo, {userName}</Text>
-                <Text style={s.greetingSub}>Temukan barang bekas kampus dengan harga mahasiswa</Text>
-            </View>
+    const handleResetFilters = () => {
+        setSearch("");
+        setSelectedCategory(null);
+    };
 
-            {/* 2. Kolom cari berikon */}
-            <View style={s.searchBox}>
-                <Ionicons name="search-outline" size={18} color={COLORS.textMuted} />
-                <TextInput
-                    placeholder="Cari barang di Kampus Market..."
-                    placeholderTextColor={COLORS.textSubtle}
-                    style={styles.searchInput}
-                    value={search}
-                    onChangeText={setSearch}
-                    returnKeyType="search"
-                />
-                {search.length > 0 && (
-                    <Pressable onPress={() => setSearch("")} hitSlop={8}>
-                        <Ionicons name="close-circle" size={18} color={COLORS.textSubtle} />
-                    </Pressable>
-                )}
-            </View>
+    const allCategoryGridItems: {
+        key: Category | null;
+        label: string;
+        bg: string;
+        color: string;
+        icon: (typeof CATEGORIES)[number]["icon"] | "grid-outline";
+    }[] = [
+        {
+            key: null,
+            label: "Semua",
+            bg: selectedCategory === null ? COLORS.primary : COLORS.surface,
+            color: selectedCategory === null ? COLORS.white : COLORS.primary,
+            icon: "grid-outline",
+        },
+        ...CATEGORIES,
+    ];
 
-            {/* 3. Banner singkat dengan tombol 'Jual Barang' */}
+    const categoryRows = [
+        allCategoryGridItems.slice(0, 5),
+        allCategoryGridItems.slice(5, 10),
+    ];
+
+    // Elemen JSX langsung (bukan fungsi) agar FlatList tidak me-remount header saat state berubah
+    const listHeaderElement = (
+        <View style={s.sections}>
+            {/* Banner "Jual sekarang" */}
             <View style={s.banner}>
-                <View style={s.bannerTextWrap}>
-                    <Text style={s.bannerTitle}>Punya barang tak terpakai?</Text>
-                    <Text style={s.bannerDesc}>Pasang iklan gratis untuk sesama mahasiswa.</Text>
+                <View style={s.bannerLeft}>
+                    <Text style={s.bannerTitle}>Barang kos nganggur?{"\n"}Jadikan uang.</Text>
+                    <Pressable style={s.bannerButton} onPress={() => router.push("/jual")}>
+                        <Text style={s.bannerButtonText}>Jual sekarang</Text>
+                    </Pressable>
                 </View>
-                <Pressable style={s.bannerButton} onPress={() => router.push("/jual")}>
-                    <Ionicons name="add-circle-outline" size={18} color={COLORS.primary} />
-                    <Text style={s.bannerButtonText}>Jual Barang</Text>
-                </Pressable>
+                <View style={s.bannerArt}>
+                    <Ionicons name="school" size={26} color={COLORS.primary} />
+                    <Ionicons name="bag-handle" size={38} color={COLORS.white} />
+                </View>
             </View>
 
-            {/* 4. Menu Favorit dan Tentang */}
-            <View style={s.menuRow}>
-                <Pressable style={s.menuCard} onPress={() => router.push("/favorit")}>
-                    <View style={[s.menuIconWrap, { backgroundColor: COLORS.dangerSoft }]}>
-                        <Ionicons name="heart-outline" size={20} color={COLORS.danger} />
+            {/* Grid kategori 5 kolom x 2 baris (Semua + 9 kategori) */}
+            <View style={s.categoryGrid}>
+                {categoryRows.map((row, rowIndex) => (
+                    <View key={rowIndex} style={s.catRow}>
+                        {row.map((cat) => {
+                            const active = selectedCategory === cat.key;
+                            const isAll = cat.key === null;
+                            return (
+                                <Pressable
+                                    key={cat.key ?? "all"}
+                                    style={s.catItem}
+                                    onPress={() =>
+                                        setSelectedCategory(
+                                            isAll ? null : active ? null : cat.key
+                                        )
+                                    }
+                                >
+                                    <View
+                                        style={[
+                                            s.catIconBox,
+                                            { backgroundColor: cat.bg },
+                                            isAll && !active && s.catBorder,
+                                            !isAll &&
+                                                active && {
+                                                    borderWidth: 2,
+                                                    borderColor: cat.color,
+                                                },
+                                        ]}
+                                    >
+                                        <Ionicons name={cat.icon} size={20} color={cat.color} />
+                                    </View>
+                                    <Text
+                                        style={[
+                                            s.catLabel,
+                                            active && {
+                                                color: isAll ? COLORS.primary : cat.color,
+                                                fontFamily: FONTS.bold,
+                                            },
+                                        ]}
+                                        numberOfLines={1}
+                                    >
+                                        {cat.label}
+                                    </Text>
+                                </Pressable>
+                            );
+                        })}
                     </View>
-                    <Text style={s.menuTitle}>Favorit</Text>
-                </Pressable>
-                <Pressable style={s.menuCard} onPress={() => router.push("/tentang")}>
-                    <View style={[s.menuIconWrap, { backgroundColor: COLORS.infoSoft }]}>
-                        <Ionicons name="information-circle-outline" size={20} color={COLORS.info} />
-                    </View>
-                    <Text style={s.menuTitle}>Tentang</Text>
-                </Pressable>
+                ))}
             </View>
 
-            {/* 5. Kategori berikon termasuk 'Semua' */}
-            <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={s.categoryScroll}
-            >
-                {CATEGORY_OPTIONS.map((opt) => {
-                    const active = selectedCategory === opt.key;
-                    return (
+            {/* Baru diunggah (horizontal) */}
+            {!hasActiveFilter && recentProducts.length > 0 && (
+                <View style={s.sectionBlock}>
+                    <View style={s.sectionHeader}>
+                        <Text style={s.sectionTitle}>Baru diunggah</Text>
                         <Pressable
-                            key={opt.label}
-                            style={[styles.chip, active && styles.chipActive]}
-                            onPress={() => setSelectedCategory(opt.key)}
+                            onPress={() =>
+                                listRef.current?.scrollToOffset({
+                                    offset: allItemsOffsetRef.current,
+                                    animated: true,
+                                })
+                            }
+                            hitSlop={8}
                         >
-                            <Ionicons
-                                name={opt.icon}
-                                size={15}
-                                color={active ? COLORS.white : COLORS.textSecondary}
-                            />
-                            <Text style={[styles.chipText, active && styles.chipTextActive]}>
-                                {opt.label}
-                            </Text>
+                            <Text style={s.seeAll}>Lihat semua</Text>
                         </Pressable>
-                    );
-                })}
-            </ScrollView>
+                    </View>
+                    <FlatList
+                        horizontal
+                        showsHorizontalScrollIndicator={false}
+                        data={recentProducts}
+                        keyExtractor={(item) => `recent-${item.id}`}
+                        contentContainerStyle={s.recentList}
+                        renderItem={({ item }) => (
+                            <Pressable
+                                style={s.recentCardWrap}
+                                onPress={() => router.push(`/produk/${item.id}`)}
+                            >
+                                <ProductCard item={item} compact />
+                            </Pressable>
+                        )}
+                    />
+                </View>
+            )}
 
-            {/* 6. Judul 'Terbaru' */}
-            <View style={s.sectionHeader}>
-                <Text style={s.sectionTitle}>Terbaru</Text>
-                {!loading && !error && (
-                    <Text style={s.sectionCount}>{filteredProducts.length} barang</Text>
+            {/* Satu kartu "Tips COD aman" selebar layar */}
+            <Pressable style={s.tipsCard} onPress={() => router.push("/tips-cod")}>
+                <Text style={s.tipsTitle}>Tips COD aman</Text>
+                <Text style={s.tipsDesc}>Baca sebelum bertemu penjual</Text>
+            </Pressable>
+
+            {/* Judul Grid Semua barang */}
+            <View
+                style={s.sectionHeader}
+                onLayout={(e) => {
+                    allItemsOffsetRef.current = e.nativeEvent.layout.y;
+                }}
+            >
+                <Text style={s.sectionTitle}>
+                    {hasActiveFilter
+                        ? `Hasil (${filteredProducts.length})`
+                        : "Semua barang"}
+                </Text>
+                {hasActiveFilter && (
+                    <Pressable onPress={handleResetFilters} hitSlop={8}>
+                        <Text style={s.seeAll}>Reset filter</Text>
+                    </Pressable>
                 )}
             </View>
         </View>
     );
 
-    const renderEmpty = () => {
-        if (loading) {
-            return <Loading message="Mengambil barang..." />;
-        }
-        if (error) {
-            return <ErrorMessage message={error} onRetry={() => setReloadKey((k) => k + 1)} />;
-        }
+    if (loading) {
         return (
-            <View style={s.emptyBox}>
-                <Ionicons name="search-outline" size={44} color={COLORS.textSubtle} />
-                <Text style={s.emptyTitle}>Barang tidak ditemukan</Text>
-                <Text style={s.emptyDesc}>
-                    {hasActiveFilter
-                        ? "Coba ubah kata kunci pencarian atau pilih kategori lain."
-                        : "Belum ada barang yang tersedia saat ini. Jadilah yang pertama menjual!"}
-                </Text>
-                {hasActiveFilter && (
-                    <Pressable
-                        style={styles.outlineButton}
-                        onPress={() => {
-                            setSearch("");
-                            setSelectedCategory(null);
-                        }}
-                    >
-                        <Ionicons name="refresh-outline" size={16} color={COLORS.primary} />
-                        <Text style={styles.outlineButtonText}>Reset Filter</Text>
-                    </Pressable>
-                )}
+            <View style={s.root}>
+                <View style={s.center}>
+                    <Loading message="Mengambil barang..." />
+                </View>
+                <BottomNav />
             </View>
         );
-    };
+    }
+
+    if (error) {
+        return (
+            <View style={s.root}>
+                <View style={s.center}>
+                    <ErrorMessage message={error} onRetry={() => setReloadKey((k) => k + 1)} />
+                </View>
+                <BottomNav />
+            </View>
+        );
+    }
 
     return (
-        <View style={styles.container}>
+        <View style={s.root}>
+            {/* Header biru + pencarian di luar FlatList agar keyboard tidak menutup saat mengetik */}
+            <View style={[s.blueHeader, { paddingTop: Math.max(insets.top, SPACING.md) + SPACING.xs }]}>
+                <View style={s.topRow}>
+                    <View>
+                        <Text style={s.greetingText}>Halo, {userName}</Text>
+                        <Text style={s.brandTitle}>Kampus Market</Text>
+                    </View>
+                    <Pressable
+                        style={s.bellButton}
+                        onPress={() => router.push("/local")}
+                        hitSlop={8}
+                        accessibilityLabel="Notifikasi"
+                    >
+                        <Ionicons name="notifications-outline" size={22} color={COLORS.white} />
+                    </Pressable>
+                </View>
+
+                <View style={s.searchBox}>
+                    <Ionicons name="search-outline" size={18} color={COLORS.textMuted} />
+                    <TextInput
+                        placeholder="Cari buku, kipas, meja belajar..."
+                        placeholderTextColor={COLORS.textSubtle}
+                        style={styles.searchInput}
+                        value={search}
+                        onChangeText={setSearch}
+                        returnKeyType="search"
+                    />
+                    {search.length > 0 && (
+                        <Pressable onPress={() => setSearch("")} hitSlop={8}>
+                            <Ionicons name="close-circle" size={18} color={COLORS.textSubtle} />
+                        </Pressable>
+                    )}
+                </View>
+            </View>
+
             <FlatList
-                data={loading || error ? [] : filteredProducts}
+                ref={listRef}
+                data={filteredProducts}
                 keyExtractor={(item) => item.id}
                 numColumns={2}
-                columnWrapperStyle={s.columnWrapper}
+                keyboardShouldPersistTaps="handled"
+                columnWrapperStyle={s.gridRow}
                 contentContainerStyle={[
                     s.listContent,
-                    { paddingBottom: Math.max(insets.bottom, SPACING.lg) + SPACING.lg },
+                    {
+                        paddingBottom:
+                            BOTTOM_NAV_HEIGHT + Math.max(insets.bottom, SPACING.sm) + SPACING.lg,
+                    },
                 ]}
-                ListHeaderComponent={renderHeader}
-                ListEmptyComponent={renderEmpty}
+                ListHeaderComponent={listHeaderElement}
                 refreshControl={
                     <RefreshControl
                         refreshing={refreshing}
@@ -254,161 +342,242 @@ export default function Index() {
                         tintColor={COLORS.primary}
                     />
                 }
+                ListEmptyComponent={
+                    <View style={s.emptyBox}>
+                        <Ionicons name="search-outline" size={44} color={COLORS.textSubtle} />
+                        <Text style={s.emptyTitle}>Barang tidak ditemukan</Text>
+                        <Text style={s.emptyDesc}>
+                            {hasActiveFilter
+                                ? "Coba kata kunci lain atau pilih kategori berbeda."
+                                : "Belum ada barang yang dijual saat ini."}
+                        </Text>
+                        {hasActiveFilter && (
+                            <Pressable style={s.resetButton} onPress={handleResetFilters}>
+                                <Text style={s.resetButtonText}>Tampilkan Semua</Text>
+                            </Pressable>
+                        )}
+                    </View>
+                }
                 renderItem={({ item }) => (
                     <Pressable
-                        style={s.gridItem}
+                        style={s.cardSlot}
                         onPress={() => router.push(`/produk/${item.id}`)}
                     >
                         <ProductCard item={item} />
                     </Pressable>
                 )}
             />
+            <BottomNav />
         </View>
     );
 }
 
 const s = StyleSheet.create({
+    root: {
+        flex: 1,
+        backgroundColor: COLORS.background,
+    },
+    center: {
+        flex: 1,
+        justifyContent: "center",
+        alignItems: "center",
+    },
     listContent: {
+        backgroundColor: COLORS.background,
+    },
+    headerWrap: {
+        marginBottom: SPACING.sm,
+    },
+    blueHeader: {
+        backgroundColor: COLORS.primary,
         paddingHorizontal: SPACING.lg,
-        paddingTop: SPACING.md,
-    },
-    headerContent: {
+        paddingBottom: SPACING.xl,
+        borderBottomLeftRadius: 24,
+        borderBottomRightRadius: 24,
         gap: SPACING.md,
-        marginBottom: SPACING.md,
     },
-    greetingRow: {
-        gap: 2,
+    topRow: {
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "space-between",
     },
     greetingText: {
-        fontSize: 21,
-        fontWeight: "bold",
-        color: COLORS.textPrimary,
-    },
-    greetingSub: {
         fontSize: 13,
-        color: COLORS.textMuted,
+        fontFamily: FONTS.regular,
+        color: "rgba(255, 255, 255, 0.85)",
+    },
+    brandTitle: {
+        fontSize: 22,
+        fontFamily: FONTS.extrabold,
+        color: COLORS.white,
+    },
+    bellButton: {
+        width: 42,
+        height: 42,
+        borderRadius: RADIUS.lg,
+        backgroundColor: "rgba(255, 255, 255, 0.16)",
+        alignItems: "center",
+        justifyContent: "center",
     },
     searchBox: {
         flexDirection: "row",
         alignItems: "center",
         gap: SPACING.sm,
         backgroundColor: COLORS.surface,
-        borderWidth: 1,
-        borderColor: COLORS.border,
-        borderRadius: RADIUS.md,
+        borderRadius: RADIUS.card,
         paddingHorizontal: SPACING.md,
+        height: 46,
+    },
+    sections: {
+        paddingHorizontal: SPACING.lg,
+        paddingTop: SPACING.lg,
+        paddingBottom: SPACING.sm,
+        gap: SPACING.lg,
     },
     banner: {
+        backgroundColor: COLORS.accent,
+        borderRadius: RADIUS.card,
+        padding: SPACING.lg,
         flexDirection: "row",
         alignItems: "center",
         justifyContent: "space-between",
-        backgroundColor: COLORS.primary,
-        borderRadius: RADIUS.lg,
-        padding: SPACING.lg,
-        gap: SPACING.md,
-        ...SHADOWS.card,
+        ...SHADOWS.soft,
     },
-    bannerTextWrap: {
+    bannerLeft: {
         flex: 1,
-        gap: 2,
+        gap: SPACING.md,
     },
     bannerTitle: {
-        fontSize: 15,
-        fontWeight: "bold",
-        color: COLORS.white,
-    },
-    bannerDesc: {
-        fontSize: 12,
-        color: COLORS.primarySoft,
+        fontSize: 17,
+        fontFamily: FONTS.bold,
+        color: COLORS.textPrimary,
+        lineHeight: 23,
     },
     bannerButton: {
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 5,
-        backgroundColor: COLORS.white,
+        alignSelf: "flex-start",
+        backgroundColor: COLORS.textPrimary,
         paddingVertical: 9,
-        paddingHorizontal: 12,
-        borderRadius: RADIUS.sm,
+        paddingHorizontal: 16,
+        borderRadius: RADIUS.pill,
     },
     bannerButtonText: {
         fontSize: 13,
-        fontWeight: "bold",
-        color: COLORS.primary,
+        fontFamily: FONTS.bold,
+        color: COLORS.white,
     },
-    menuRow: {
-        flexDirection: "row",
+    bannerArt: {
+        width: 72,
+        alignItems: "center",
+        justifyContent: "center",
+        gap: 2,
+    },
+    categoryGrid: {
         gap: SPACING.md,
     },
-    menuCard: {
-        flex: 1,
+    catRow: {
         flexDirection: "row",
-        alignItems: "center",
-        gap: SPACING.sm,
-        backgroundColor: COLORS.surface,
-        borderWidth: 1,
-        borderColor: COLORS.borderLight,
-        borderRadius: RADIUS.lg,
-        padding: SPACING.md,
-        ...SHADOWS.soft,
     },
-    menuIconWrap: {
-        width: 36,
-        height: 36,
-        borderRadius: RADIUS.md,
+    catItem: {
+        width: "20%",
+        alignItems: "center",
+        paddingHorizontal: 2,
+        gap: 6,
+    },
+    catIconBox: {
+        width: 44,
+        height: 44,
+        borderRadius: RADIUS.card - 2,
         alignItems: "center",
         justifyContent: "center",
     },
-    menuTitle: {
-        fontSize: 14,
-        fontWeight: "600",
-        color: COLORS.textPrimary,
+    catBorder: {
+        borderWidth: 1,
+        borderColor: COLORS.borderLight,
     },
-    categoryScroll: {
-        paddingRight: SPACING.sm,
+    catLabel: {
+        fontSize: 11,
+        fontFamily: FONTS.medium,
+        color: COLORS.textSecondary,
+        textAlign: "center",
+    },
+    sectionBlock: {
+        gap: SPACING.sm,
     },
     sectionHeader: {
         flexDirection: "row",
-        alignItems: "baseline",
+        alignItems: "center",
         justifyContent: "space-between",
-        marginTop: SPACING.xs,
     },
     sectionTitle: {
         fontSize: 17,
-        fontWeight: "bold",
+        fontFamily: FONTS.bold,
         color: COLORS.textPrimary,
     },
-    sectionCount: {
-        fontSize: 12,
-        color: COLORS.textMuted,
+    seeAll: {
+        fontSize: 13,
+        fontFamily: FONTS.semibold,
+        color: COLORS.primary,
     },
-    columnWrapper: {
+    recentList: {
         gap: SPACING.md,
+        paddingRight: SPACING.xs,
+    },
+    recentCardWrap: {
+        width: 152,
+    },
+    tipsCard: {
+        backgroundColor: COLORS.accentSoft,
+        borderRadius: RADIUS.card,
+        padding: SPACING.lg,
+        gap: 4,
+    },
+    tipsTitle: {
+        fontSize: 15,
+        fontFamily: FONTS.bold,
+        color: COLORS.textPrimary,
+    },
+    tipsDesc: {
+        fontSize: 13,
+        fontFamily: FONTS.regular,
+        color: COLORS.textSecondary,
+    },
+    gridRow: {
+        gap: SPACING.md,
+        paddingHorizontal: SPACING.lg,
         marginBottom: SPACING.md,
     },
-    gridItem: {
+    cardSlot: {
         flex: 1,
-        maxWidth: "48.2%",
+        maxWidth: "48.5%",
     },
     emptyBox: {
-        backgroundColor: COLORS.surface,
-        borderRadius: RADIUS.lg,
-        borderWidth: 1,
-        borderColor: COLORS.borderLight,
-        padding: SPACING.xxl,
         alignItems: "center",
+        justifyContent: "center",
+        paddingVertical: 40,
+        paddingHorizontal: SPACING.lg,
         gap: SPACING.sm,
-        marginTop: SPACING.sm,
     },
     emptyTitle: {
         fontSize: 16,
-        fontWeight: "bold",
+        fontFamily: FONTS.bold,
         color: COLORS.textPrimary,
     },
     emptyDesc: {
         fontSize: 13,
+        fontFamily: FONTS.regular,
         color: COLORS.textMuted,
         textAlign: "center",
-        lineHeight: 19,
-        marginBottom: SPACING.xs,
+    },
+    resetButton: {
+        marginTop: SPACING.xs,
+        backgroundColor: COLORS.primarySoft,
+        paddingVertical: 8,
+        paddingHorizontal: 14,
+        borderRadius: RADIUS.md,
+    },
+    resetButtonText: {
+        fontSize: 13,
+        fontFamily: FONTS.semibold,
+        color: COLORS.primary,
     },
 });

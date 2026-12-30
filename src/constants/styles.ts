@@ -1,5 +1,5 @@
 import { StyleSheet } from "react-native";
-import { COLORS, RADIUS, SHADOWS, SPACING } from "./theme";
+import { COLORS, FONTS, RADIUS, SHADOWS, SPACING } from "./theme";
 
 export const styles = StyleSheet.create({
     container: {
@@ -13,17 +13,19 @@ export const styles = StyleSheet.create({
     },
     title: {
         fontSize: 22,
-        fontWeight: "bold",
+        fontFamily: FONTS.bold,
         color: COLORS.textPrimary,
     },
     subtitle: {
         fontSize: 14,
+        fontFamily: FONTS.regular,
         color: COLORS.textMuted,
         marginBottom: SPACING.md,
     },
     searchInput: {
         flex: 1,
         fontSize: 14,
+        fontFamily: FONTS.regular,
         color: COLORS.textPrimary,
         paddingVertical: 10,
     },
@@ -84,7 +86,7 @@ export const styles = StyleSheet.create({
     card: {
         flex: 1,
         backgroundColor: COLORS.surface,
-        borderRadius: RADIUS.lg,
+        borderRadius: RADIUS.card,
         overflow: "hidden",
         borderWidth: 1,
         borderColor: COLORS.borderLight,
@@ -93,25 +95,26 @@ export const styles = StyleSheet.create({
     cardImage: {
         width: "100%",
         aspectRatio: 1,
-        backgroundColor: COLORS.chipBg,
+        backgroundColor: COLORS.placeholder,
     },
     cardInfo: {
-        padding: 10,
+        padding: 12,
         gap: 3,
     },
     productName: {
         fontSize: 14,
-        fontWeight: "600",
+        fontFamily: FONTS.semibold,
         color: COLORS.textPrimary,
         lineHeight: 19,
     },
     productPrice: {
         fontSize: 15,
-        fontWeight: "bold",
-        color: COLORS.success,
+        fontFamily: FONTS.bold,
+        color: COLORS.primary,
     },
     seller: {
         fontSize: 12,
+        fontFamily: FONTS.regular,
         color: COLORS.textMuted,
     },
     primaryButton: {

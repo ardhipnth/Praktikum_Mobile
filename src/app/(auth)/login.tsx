@@ -3,6 +3,7 @@ import { useState } from "react";
 import {
     ActivityIndicator,
     Alert,
+    Image,
     KeyboardAvoidingView,
     Platform,
     Pressable,
@@ -12,6 +13,7 @@ import {
     TextInput,
     View,
 } from "react-native";
+import { COLORS, FONTS, RADIUS } from "../../constants/theme";
 import { supabase } from "../../lib/supabase";
 
 const formatAuthError = (message: string): string => {
@@ -99,7 +101,11 @@ export default function Login() {
                 keyboardShouldPersistTaps="handled"
             >
                 <View style={s.header}>
-                    <Ionicons name="storefront" size={56} color="#2563eb" />
+                    <Image
+                        source={require("../../../assets/images/icon.png")}
+                        style={s.logo}
+                        resizeMode="contain"
+                    />
                     <Text style={s.title}>Kampus Market</Text>
                     <Text style={s.subtitle}>
                         {isRegistering ? "Buat akun baru" : "Masuk ke akunmu"}
@@ -118,6 +124,7 @@ export default function Login() {
                         <Text style={s.label}>Nama panggilan</Text>
                         <TextInput
                             placeholder="Contoh: Budi"
+                            placeholderTextColor={COLORS.textMuted}
                             style={s.input}
                             value={name}
                             onChangeText={(text) => {
@@ -133,6 +140,7 @@ export default function Login() {
                     <Text style={s.label}>Email</Text>
                     <TextInput
                         placeholder="nama@kampus.ac.id"
+                        placeholderTextColor={COLORS.textMuted}
                         style={s.input}
                         value={email}
                         onChangeText={(text) => {
@@ -150,6 +158,7 @@ export default function Login() {
                     <View style={s.passwordRow}>
                         <TextInput
                             placeholder="Minimal 6 karakter"
+                            placeholderTextColor={COLORS.textMuted}
                             style={s.passwordInput}
                             value={password}
                             onChangeText={(text) => {
@@ -197,43 +206,46 @@ export default function Login() {
 }
 
 const s = StyleSheet.create({
-    flex: { flex: 1, backgroundColor: "#f1f5f9" },
+    flex: { flex: 1, backgroundColor: COLORS.background },
     container: { flexGrow: 1, padding: 24, justifyContent: "center" },
     header: { marginBottom: 20 },
-    title: { fontSize: 26, fontWeight: "bold", color: "#0f172a", marginTop: 8 },
-    subtitle: { fontSize: 15, color: "#64748b", marginTop: 2 },
+    logo: { width: 64, height: 64, borderRadius: RADIUS.card },
+    title: { fontSize: 26, fontFamily: FONTS.bold, color: COLORS.textPrimary, marginTop: 10 },
+    subtitle: { fontSize: 15, fontFamily: FONTS.regular, color: COLORS.textMuted, marginTop: 2 },
     errorBox: {
         flexDirection: "row",
         alignItems: "center",
-        backgroundColor: "#fee2e2",
+        backgroundColor: COLORS.dangerSoft,
         borderWidth: 1,
         borderColor: "#fca5a5",
         padding: 10,
-        borderRadius: 10,
+        borderRadius: RADIUS.md,
         marginBottom: 14,
         gap: 8,
     },
-    errorText: { color: "#b91c1c", fontSize: 13, flex: 1 },
+    errorText: { color: COLORS.danger, fontSize: 13, fontFamily: FONTS.medium, flex: 1 },
     field: { marginBottom: 12 },
-    label: { fontSize: 13, fontWeight: "600", color: "#0f172a", marginBottom: 6 },
+    label: { fontSize: 13, fontFamily: FONTS.semibold, color: COLORS.textPrimary, marginBottom: 6 },
     input: {
         borderWidth: 1,
-        borderColor: "#2563eb",
-        backgroundColor: "white",
+        borderColor: COLORS.primary,
+        backgroundColor: COLORS.surface,
+        color: COLORS.textPrimary,
         padding: 12,
-        borderRadius: 10,
+        borderRadius: RADIUS.md,
+        fontFamily: FONTS.regular,
     },
     passwordRow: {
         flexDirection: "row",
         alignItems: "center",
         borderWidth: 1,
-        borderColor: "#2563eb",
-        backgroundColor: "white",
-        borderRadius: 10,
+        borderColor: COLORS.primary,
+        backgroundColor: COLORS.surface,
+        borderRadius: RADIUS.md,
     },
-    passwordInput: { flex: 1, padding: 12 },
+    passwordInput: { flex: 1, padding: 12, color: COLORS.textPrimary },
     eyeButton: { paddingHorizontal: 12 },
-    button: { backgroundColor: "#2563eb", padding: 14, borderRadius: 10, alignItems: "center", marginTop: 6 },
-    buttonText: { color: "white", fontWeight: "bold", fontSize: 15 },
-    toggle: { color: "#2563eb", textAlign: "center", marginTop: 16 },
+    button: { backgroundColor: COLORS.primary, padding: 14, borderRadius: RADIUS.md, alignItems: "center", marginTop: 6 },
+    buttonText: { color: COLORS.white, fontFamily: FONTS.bold, fontSize: 15 },
+    toggle: { color: COLORS.primary, fontFamily: FONTS.medium, textAlign: "center", marginTop: 16 },
 });

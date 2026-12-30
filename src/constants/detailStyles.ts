@@ -17,7 +17,7 @@ export const detailStyles = StyleSheet.create({
     image: {
         width: "100%",
         height: 280,
-        backgroundColor: COLORS.chipBg,
+        backgroundColor: COLORS.placeholder,
     },
     body: {
         padding: SPACING.lg,
@@ -25,7 +25,7 @@ export const detailStyles = StyleSheet.create({
     },
     infoCard: {
         backgroundColor: COLORS.surface,
-        borderRadius: RADIUS.lg,
+        borderRadius: RADIUS.card,
         padding: SPACING.lg,
         borderWidth: 1,
         borderColor: COLORS.borderLight,

@@ -1,4 +1,6 @@
-export type Category = "buku" | "elektronik" | "pakaian" | "perabot";
+import type { Category } from "../constants/categories";
+
+export type { Category };
 
 export type ListingStatus = "tersedia" | "terjual" | "disembunyikan";
 

@@ -17,6 +17,7 @@ import * as Notifications from "expo-notifications";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import { Alert, FlatList, Pressable, StyleSheet, Switch, Text, View } from "react-native";
+import { COLORS } from "../constants/theme";
 import { ensurePermission } from "../lib/notificationService";
 import { getAllProducts } from "../services/productService";
 import {
@@ -154,7 +155,7 @@ export default function LocalNotificationScreen() {
                                     value={!!digestId}
                                     onValueChange={toggleDigest}
                                     trackColor={{ false: "#cbd5e1", true: "#93c5fd" }}
-                                    thumbColor={digestId ? "#2563eb" : "#f8fafc"}
+                                    thumbColor={digestId ? COLORS.primary : "#f8fafc"}
                                 />
                             </View>
                         </View>
@@ -254,7 +255,7 @@ const s = StyleSheet.create({
     itemName: { fontSize: 15, fontWeight: "bold", color: "#0f172a" },
     itemMeta: { fontSize: 12, color: "#64748b", marginTop: 2 },
     smallButton: {
-        backgroundColor: "#2563eb",
+        backgroundColor: COLORS.primary,
         paddingVertical: 8,
         paddingHorizontal: 14,
         borderRadius: 8,
@@ -270,7 +271,7 @@ const s = StyleSheet.create({
     demoHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
     demoTitle: { fontSize: 15, fontWeight: "bold", color: "#0f172a" },
     demoBody: { marginTop: 12, gap: 10 },
-    button: { backgroundColor: "#2563eb", padding: 12, borderRadius: 10, alignItems: "center" },
+    button: { backgroundColor: COLORS.primary, padding: 12, borderRadius: 10, alignItems: "center" },
     dark: { backgroundColor: "#334155" },
     danger: { backgroundColor: "#dc2626" },
     buttonText: { color: "white", fontWeight: "bold", fontSize: 13 },

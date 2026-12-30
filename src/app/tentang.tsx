@@ -1,5 +1,6 @@
 import { router } from "expo-router";
 import { Pressable, StyleSheet, Text, View } from "react-native";
+import { COLORS, FONTS, RADIUS } from "../constants/theme";
 
 export default function Tentang() {
   return (
@@ -19,22 +20,27 @@ export default function Tentang() {
 const s = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#f1f5f9",
+    backgroundColor: COLORS.background,
     padding: 20,
     justifyContent: "center",
   },
   title: {
     fontSize: 24,
-    fontWeight: "bold",
-    color: "#0f172a",
+    fontFamily: FONTS.bold,
+    color: COLORS.textPrimary,
     marginBottom: 8,
   },
-  desc: { fontSize: 15, color: "#64748b", marginBottom: 20 },
+  desc: {
+    fontSize: 15,
+    fontFamily: FONTS.regular,
+    color: COLORS.textMuted,
+    marginBottom: 20,
+  },
   button: {
-    backgroundColor: "#2563eb",
+    backgroundColor: COLORS.primary,
     padding: 12,
-    borderRadius: 10,
+    borderRadius: RADIUS.md,
     alignItems: "center",
   },
-  buttonText: { color: "white", fontWeight: "bold" },
+  buttonText: { color: COLORS.white, fontFamily: FONTS.bold },
 });
