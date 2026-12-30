@@ -1,6 +1,8 @@
 import { router } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Alert, FlatList, Pressable, StyleSheet, Text, View } from "react-native";
+import { getCategoryMeta } from "../constants/categories";
+import { COLORS, FONTS, RADIUS } from "../constants/theme";
 import { useAuth } from "../context/AuthContext";
 import { deleteListing, getListings, setListingStatus } from "../services/listingService";
 import { Product } from "../types/product";
@@ -96,7 +98,7 @@ export default function Admin() {
     if (authLoading || !isAdmin) {
         return (
             <View style={s.center}>
-                <ActivityIndicator size="large" color="#2563eb" />
+                <ActivityIndicator size="large" color={COLORS.primary} />
             </View>
         );
     }
@@ -104,7 +106,7 @@ export default function Admin() {
     if (loading) {
         return (
             <View style={s.center}>
-                <ActivityIndicator size="large" color="#2563eb" />
+                <ActivityIndicator size="large" color={COLORS.primary} />
                 <Text style={s.infoText}>Memuat barang dari database...</Text>
             </View>
         );
@@ -140,7 +142,7 @@ export default function Admin() {
                                 </View>
                             </View>
                             <Text style={s.price}>{formatRupiah(item.price)}</Text>
-                            <Text style={s.meta}>Penjual: {item.seller} • {item.category}</Text>
+                            <Text style={s.meta}>Penjual: {item.seller} • {getCategoryMeta(item.category).label}</Text>
 
                             <View style={s.actions}>
                                 <Pressable
@@ -167,30 +169,30 @@ export default function Admin() {
 }
 
 const s = StyleSheet.create({
-    container: { flex: 1, backgroundColor: "#f1f5f9" },
-    center: { flex: 1, justifyContent: "center", alignItems: "center", padding: 20, backgroundColor: "#f1f5f9" },
-    infoText: { marginTop: 8, color: "#64748b", textAlign: "center" },
-    errorText: { color: "#b91c1c", textAlign: "center", marginBottom: 12 },
-    retryBtn: { backgroundColor: "#2563eb", paddingHorizontal: 16, paddingVertical: 10, borderRadius: 8 },
+    container: { flex: 1, backgroundColor: COLORS.background },
+    center: { flex: 1, justifyContent: "center", alignItems: "center", padding: 20, backgroundColor: COLORS.background },
+    infoText: { marginTop: 8, color: COLORS.textMuted, fontFamily: FONTS.regular, textAlign: "center" },
+    errorText: { color: COLORS.danger, fontFamily: FONTS.medium, textAlign: "center", marginBottom: 12 },
+    retryBtn: { backgroundColor: COLORS.primary, paddingHorizontal: 16, paddingVertical: 10, borderRadius: RADIUS.sm },
     card: {
-        backgroundColor: "white",
-        borderRadius: 12,
+        backgroundColor: COLORS.surface,
+        borderRadius: RADIUS.card,
         padding: 14,
         marginBottom: 12,
         elevation: 2,
     },
     rowBetween: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8 },
-    name: { fontSize: 16, fontWeight: "bold", color: "#0f172a", flex: 1 },
-    badge: { backgroundColor: "#dbeafe", paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8 },
-    badgeHidden: { backgroundColor: "#fee2e2" },
-    badgeText: { fontSize: 11, fontWeight: "600", color: "#0f172a" },
-    price: { fontSize: 14, color: "#16a34a", fontWeight: "600", marginTop: 4 },
-    meta: { fontSize: 12, color: "#64748b", marginTop: 2 },
+    name: { fontSize: 16, fontFamily: FONTS.bold, color: COLORS.textPrimary, flex: 1 },
+    badge: { backgroundColor: COLORS.primarySoft, paddingHorizontal: 8, paddingVertical: 3, borderRadius: RADIUS.sm },
+    badgeHidden: { backgroundColor: COLORS.dangerSoft },
+    badgeText: { fontSize: 11, fontFamily: FONTS.semibold, color: COLORS.textPrimary },
+    price: { fontSize: 14, color: COLORS.primary, fontFamily: FONTS.semibold, marginTop: 4 },
+    meta: { fontSize: 12, color: COLORS.textMuted, fontFamily: FONTS.regular, marginTop: 2 },
     actions: { flexDirection: "row", gap: 10, marginTop: 12 },
-    actionBtn: { flex: 1, paddingVertical: 9, borderRadius: 8, alignItems: "center" },
-    hideBtn: { backgroundColor: "#d97706" },
-    showBtn: { backgroundColor: "#16a34a" },
-    deleteBtn: { backgroundColor: "#dc2626" },
+    actionBtn: { flex: 1, paddingVertical: 9, borderRadius: RADIUS.sm, alignItems: "center" },
+    hideBtn: { backgroundColor: COLORS.warning },
+    showBtn: { backgroundColor: COLORS.success },
+    deleteBtn: { backgroundColor: COLORS.danger },
     disabled: { opacity: 0.6 },
-    btnText: { color: "white", fontWeight: "bold", fontSize: 13 },
+    btnText: { color: COLORS.white, fontFamily: FONTS.bold, fontSize: 13 },
 });

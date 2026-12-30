@@ -6,7 +6,7 @@
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "projectmobile",
-    "userInterfaceStyle": "automatic",
+    "userInterfaceStyle": "light",
     "android": {
       "package": "com.campusmarket.app",
       "googleServicesFile": "./google-services.json",
@@ -27,7 +27,7 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#2563EB",
+          "backgroundColor": "#1E40AF",
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 76
         }

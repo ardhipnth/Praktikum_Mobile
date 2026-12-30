@@ -14,16 +14,14 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import ImagePickerField from "../components/ImagePickerField";
 import LocationField, { Coords } from "../components/LocationField";
+import { CATEGORIES, Category } from "../constants/categories";
 import { styles } from "../constants/styles";
 import { COLORS, SPACING } from "../constants/theme";
 import { useAuth } from "../context/AuthContext";
 import { notifyItemPosted } from "../lib/marketNotifications";
 import { uploadImage } from "../lib/uploadImage";
 import { addListing } from "../services/listingService";
-import { Category } from "../types/product";
 import { validateWhatsappContact } from "../utils/products";
-
-const categories: Category[] = ["buku", "elektronik", "pakaian", "perabot"];
 
 export default function Jual() {
     const { user, profile } = useAuth();
@@ -114,17 +112,17 @@ export default function Jual() {
             />
 
             <Text style={styles.inputLabel}>Kategori</Text>
-            <View style={styles.chipRow}>
-                {categories.map((cat) => {
-                    const active = category === cat;
+            <View style={[styles.chipRow, { rowGap: SPACING.sm }]}>
+                {CATEGORIES.map((cat) => {
+                    const active = category === cat.key;
                     return (
                         <Pressable
-                            key={cat}
+                            key={cat.key}
                             style={[styles.chip, s.catChip, active && styles.chipActive]}
-                            onPress={() => setCategory(cat)}
+                            onPress={() => setCategory(cat.key)}
                         >
                             <Text style={[styles.chipText, active && styles.chipTextActive]}>
-                                {cat}
+                                {cat.label}
                             </Text>
                         </Pressable>
                     );

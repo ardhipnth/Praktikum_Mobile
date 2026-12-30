@@ -1,4 +1,4 @@
-# Campus Market
+# Kampus Market
 
 Aplikasi jual beli barang bekas antar mahasiswa berbasis **Expo SDK 58**, **Expo Router**, **TypeScript**, dan **Supabase**.
 
@@ -53,13 +53,18 @@ Untuk menguji fitur native penuh (termasuk notifikasi push remote FCM V1 pada pe
    npx eas login
    ```
 
-2. (Opsional untuk remote push) Unggah kredensial **FCM V1** (Google Service Account JSON) ke EAS:
+2. (Opsional untuk remote push) **Langkah Setup FCM V1 & APK**:
+   1. Buat Service Account Key (JSON) di **Firebase Console > Project Settings > Service Accounts**.
+   2. Jangan pernah commit file JSON service account key ke Git.
+   3. Unggah kredensial FCM V1 ke EAS melalui perintah:
 
-   ```bash
-   npx eas credentials
-   ```
+      ```bash
+      npx eas credentials
+      ```
 
-   Pilih **Android > Push Notifications (FCM V1)**, lalu unggah file JSON key tanpa menyimpannya ke Git.
+      Pilih **Android > Push Notifications (FCM V1)**, lalu unggah file JSON key.
+   4. Build APK menggunakan `npx eas build -p android --profile preview`, lalu pasang di perangkat fisik.
+   5. Buka menu **Push Notification** di aplikasi dan tekan **Daftarkan Perangkat** untuk mengambil `ExponentPushToken`.
 
 3. Jalankan build APK (`preview` atau `development`):
 

@@ -1,14 +1,22 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Image, StyleSheet, Text, View } from "react-native";
+import { getCategoryMeta } from "../constants/categories";
 import { styles } from "../constants/styles";
-import { COLORS, RADIUS, SPACING } from "../constants/theme";
+import { COLORS, FONTS, RADIUS, SPACING } from "../constants/theme";
 import { Product } from "../types/product";
 import { formatRupiah } from "../utils/format";
 import { isSampleProduct } from "../utils/products";
 
-export default function ProductCard({ item }: { item: Product }) {
+export default function ProductCard({
+    item,
+    compact = false,
+}: {
+    item: Product;
+    compact?: boolean;
+}) {
     const imageUri = item.image_url || item.image || null;
     const isSample = isSampleProduct(item.id);
+    const catMeta = getCategoryMeta(item.category);
 
     return (
         <View style={styles.card}>
@@ -18,7 +26,6 @@ export default function ProductCard({ item }: { item: Product }) {
                 ) : (
                     <View style={[styles.cardImage, s.placeholderBox]}>
                         <Ionicons name="image-outline" size={32} color={COLORS.textSubtle} />
-                        <Text style={s.placeholderText}>Tanpa Foto</Text>
                     </View>
                 )}
 
@@ -33,32 +40,21 @@ export default function ProductCard({ item }: { item: Product }) {
                 <Text style={styles.productPrice} numberOfLines={1}>
                     {formatRupiah(item.price)}
                 </Text>
-                <Text style={styles.productName} numberOfLines={2}>
+                <Text style={styles.productName} numberOfLines={compact ? 1 : 2}>
                     {item.name}
                 </Text>
-                <View style={s.sellerRow}>
-                    <Ionicons name="person-circle-outline" size={14} color={COLORS.textMuted} />
-                    <Text style={[styles.seller, s.sellerText]} numberOfLines={1}>
-                        {item.seller}
-                    </Text>
-                </View>
-
-                <Text
-                    style={{
-                        alignSelf: "flex-start",
-                        fontSize: 10,
-                        fontWeight: "600",
-                        paddingHorizontal: 7,
-                        paddingVertical: 2,
-                        borderRadius: RADIUS.xs,
-                        marginTop: 4,
-                        textTransform: "capitalize",
-                        color: item.category === "buku" ? COLORS.primaryDark : COLORS.textSecondary,
-                        backgroundColor: item.category === "buku" ? COLORS.primarySoft : COLORS.warningSoft,
-                    }}
-                >
-                    {item.category}
-                </Text>
+                {!compact && (
+                    <>
+                        <Text style={styles.seller} numberOfLines={1}>
+                            {item.seller}
+                        </Text>
+                        <View style={[s.catBadge, { backgroundColor: catMeta.bg }]}>
+                            <Text style={[s.catBadgeText, { color: catMeta.color }]}>
+                                {catMeta.label}
+                            </Text>
+                        </View>
+                    </>
+                )}
             </View>
         </View>
     );
@@ -70,14 +66,9 @@ const s = StyleSheet.create({
         width: "100%",
     },
     placeholderBox: {
-        backgroundColor: COLORS.chipBg,
+        backgroundColor: COLORS.placeholder,
         justifyContent: "center",
         alignItems: "center",
-    },
-    placeholderText: {
-        fontSize: 11,
-        color: COLORS.textMuted,
-        marginTop: SPACING.xs,
     },
     sampleBadge: {
         position: "absolute",
@@ -91,16 +82,18 @@ const s = StyleSheet.create({
     sampleBadgeText: {
         color: COLORS.white,
         fontSize: 10,
-        fontWeight: "700",
+        fontFamily: FONTS.bold,
         letterSpacing: 0.2,
     },
-    sellerRow: {
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 4,
-        marginTop: 2,
+    catBadge: {
+        alignSelf: "flex-start",
+        paddingHorizontal: 7,
+        paddingVertical: 2,
+        borderRadius: RADIUS.xs,
+        marginTop: 4,
     },
-    sellerText: {
-        flex: 1,
+    catBadgeText: {
+        fontSize: 10,
+        fontFamily: FONTS.semibold,
     },
 });

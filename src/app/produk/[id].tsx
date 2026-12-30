@@ -13,6 +13,7 @@ import {
     View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { getCategoryMeta } from "../../constants/categories";
 import { detailStyles } from "../../constants/detailStyles";
 import { styles } from "../../constants/styles";
 import { COLORS, RADIUS, SPACING } from "../../constants/theme";
@@ -134,6 +135,7 @@ export default function ProductDetail() {
     const whatsappUrl = buildWhatsappUrl(product.contact);
     const isOwner = product.id.startsWith("db-") && !!user?.id && product.ownerId === user.id;
     const rowId = product.id.replace("db-", "");
+    const catMeta = getCategoryMeta(product.category);
 
     return (
         <ScrollView
@@ -160,8 +162,10 @@ export default function ProductDetail() {
             <View style={detailStyles.body}>
                 <View style={detailStyles.infoCard}>
                     <View style={s.badgeRow}>
-                        <View style={s.categoryBadge}>
-                            <Text style={s.categoryBadgeText}>{product.category}</Text>
+                        <View style={[s.categoryBadge, { backgroundColor: catMeta.bg }]}>
+                            <Text style={[s.categoryBadgeText, { color: catMeta.color }]}>
+                                {catMeta.label}
+                            </Text>
                         </View>
                         {product.status === "terjual" && (
                             <View style={[s.statusBadge, { backgroundColor: COLORS.dangerSoft }]}>

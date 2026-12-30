@@ -17,6 +17,7 @@ import ErrorMessage from "../../components/ErrorMessage";
 import ImagePickerField from "../../components/ImagePickerField";
 import Loading from "../../components/Loading";
 import LocationField, { Coords } from "../../components/LocationField";
+import { CATEGORIES, Category } from "../../constants/categories";
 import { styles } from "../../constants/styles";
 import { COLORS, RADIUS, SPACING } from "../../constants/theme";
 import { useAuth } from "../../context/AuthContext";
@@ -27,10 +28,8 @@ import {
     setListingStatus,
     updateListing,
 } from "../../services/listingService";
-import { Category, ListingStatus } from "../../types/product";
+import { ListingStatus } from "../../types/product";
 import { validateWhatsappContact } from "../../utils/products";
-
-const categories: Category[] = ["buku", "elektronik", "pakaian", "perabot"];
 
 export default function KelolaBarang() {
     const { id } = useLocalSearchParams<{ id: string }>();
@@ -295,17 +294,17 @@ export default function KelolaBarang() {
             />
 
             <Text style={styles.inputLabel}>Kategori</Text>
-            <View style={styles.chipRow}>
-                {categories.map((cat) => {
-                    const active = category === cat;
+            <View style={[styles.chipRow, { rowGap: SPACING.sm }]}>
+                {CATEGORIES.map((cat) => {
+                    const active = category === cat.key;
                     return (
                         <Pressable
-                            key={cat}
+                            key={cat.key}
                             style={[styles.chip, s.catChip, active && styles.chipActive]}
-                            onPress={() => setCategory(cat)}
+                            onPress={() => setCategory(cat.key)}
                         >
                             <Text style={[styles.chipText, active && styles.chipTextActive]}>
-                                {cat}
+                                {cat.label}
                             </Text>
                         </Pressable>
                     );

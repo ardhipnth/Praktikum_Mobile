@@ -22,6 +22,9 @@ const mapCategory = (apiCategory: string): Category | null => {
     if (["furniture", "home-decoration", "kitchen-accessories"].includes(apiCategory)) {
         return "perabot";
     }
+    if (apiCategory === "sports-accessories") {
+        return "olahraga";
+    }
     return null;
 };
 
